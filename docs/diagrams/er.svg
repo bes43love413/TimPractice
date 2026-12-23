@@ -1,0 +1,94 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="885" viewBox="0 0 1160 885" role="img" aria-labelledby="title desc">
+  <title id="title">ER-01. TimPractice: логическая модель данных</title>
+  <desc id="desc">Организация объединяет места; место и студент связаны через заявку. Отзыв может существовать только у одной заявки. Студент и куратор используют учётные записи и группы Django.</desc>
+  <rect x="0" y="0" width="1160" height="885" fill="#F9FBFA" />
+  <text x="42" y="44" fill="#133D33" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start">ER-01  /  Логическая модель данных TimPractice</text>
+  <text x="42" y="75" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start">Число рядом с концом связи показывает, сколько записей на этой стороне соответствует одной записи на другой.</text>
+  <g id="organization">
+    <rect x="42" y="112" width="437" height="142" rx="10" fill="white" stroke="#205C50" stroke-width="1.5" />
+    <rect x="43" y="113" width="435" height="54" rx="9" fill="#E4F0EC" />
+    <text x="56" y="136" fill="#205C50" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">Организация · Organization</text>
+    <text x="56" y="158" fill="#205C50" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="400" text-anchor="start">catalog_organization</text>
+    <text x="56" y="190" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">PK  id</text>
+    <text x="56" y="214" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">UQ  name</text>
+    <text x="56" y="238" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">district, description</text>
+  </g>
+  <g id="placement">
+    <rect x="682" y="112" width="437" height="166" rx="10" fill="white" stroke="#205C50" stroke-width="1.5" />
+    <rect x="683" y="113" width="435" height="54" rx="9" fill="#E4F0EC" />
+    <text x="696" y="136" fill="#205C50" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">Место практики · Placement</text>
+    <text x="696" y="158" fill="#205C50" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="400" text-anchor="start">catalog_placement</text>
+    <text x="696" y="190" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">PK  id   ·   FK  organization_id</text>
+    <text x="696" y="214" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">title, direction, min_course</text>
+    <text x="696" y="238" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">work_format, skills, stipend_rub?</text>
+    <text x="696" y="262" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">UQ  (organization_id, title)</text>
+  </g>
+  <g id="user">
+    <rect x="42" y="393" width="437" height="118" rx="10" fill="white" stroke="#354A64" stroke-width="1.5" />
+    <rect x="43" y="394" width="435" height="54" rx="9" fill="#E9EEF4" />
+    <text x="56" y="417" fill="#354A64" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">Учётная запись · User</text>
+    <text x="56" y="439" fill="#354A64" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="400" text-anchor="start">auth_user   /   Django</text>
+    <text x="56" y="471" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">PK  id   ·   UQ  username</text>
+    <text x="56" y="495" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">is_active, is_staff</text>
+  </g>
+  <g id="application">
+    <rect x="682" y="393" width="437" height="142" rx="10" fill="white" stroke="#205C50" stroke-width="1.5" />
+    <rect x="683" y="394" width="435" height="54" rx="9" fill="#E4F0EC" />
+    <text x="696" y="417" fill="#205C50" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">Заявка · Application</text>
+    <text x="696" y="439" fill="#205C50" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="400" text-anchor="start">catalog_application</text>
+    <text x="696" y="471" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">PK  id   ·   FK  student_id, placement_id</text>
+    <text x="696" y="495" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">motivation, status, return_reason, created_at</text>
+    <text x="696" y="519" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">UQ  (student_id, placement_id)</text>
+  </g>
+  <g id="group">
+    <rect x="42" y="642" width="437" height="118" rx="10" fill="white" stroke="#354A64" stroke-width="1.5" />
+    <rect x="43" y="643" width="435" height="54" rx="9" fill="#E9EEF4" />
+    <text x="56" y="666" fill="#354A64" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">Группа · Group</text>
+    <text x="56" y="688" fill="#354A64" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="400" text-anchor="start">auth_group   /   Django</text>
+    <text x="56" y="720" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">PK  id   ·   UQ  name</text>
+    <text x="56" y="744" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">Роль приложения определяется членством.</text>
+  </g>
+  <g id="review">
+    <rect x="682" y="642" width="437" height="190" rx="10" fill="white" stroke="#205C50" stroke-width="1.5" />
+    <rect x="683" y="643" width="435" height="54" rx="9" fill="#E4F0EC" />
+    <text x="696" y="666" fill="#205C50" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">Отзыв · Review</text>
+    <text x="696" y="688" fill="#205C50" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="400" text-anchor="start">catalog_review</text>
+    <text x="696" y="720" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">PK  id   ·   FK + UQ  application_id</text>
+    <text x="696" y="744" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">rating, tasks, status, return_reason</text>
+    <text x="696" y="768" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">had_mentor?, helped_with_report?,</text>
+    <text x="696" y="792" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">offered_employment?, stayed_employed?,</text>
+    <text x="696" y="816" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">actual_pay_rub?</text>
+  </g>
+  <g id="org-to-place">
+    <line x1="479" y1="167" x2="682" y2="167" stroke="#286658" stroke-width="2" />
+    <text x="489" y="157" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">1</text>
+    <text x="672" y="157" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="end">0..N</text>
+    <text x="580" y="191" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">предлагает</text>
+  </g>
+  <g id="user-to-application">
+    <line x1="479" y1="446" x2="682" y2="446" stroke="#286658" stroke-width="2" />
+    <text x="489" y="436" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">1</text>
+    <text x="672" y="436" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="end">0..N</text>
+    <text x="580" y="470" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">подаёт</text>
+  </g>
+  <g id="place-to-application">
+    <line x1="901" y1="278" x2="901" y2="393" stroke="#286658" stroke-width="2" />
+    <text x="911" y="298" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">1</text>
+    <text x="911" y="385" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">0..N</text>
+    <text x="911" y="339" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">место в заявке</text>
+  </g>
+  <g id="application-to-review">
+    <line x1="901" y1="535" x2="901" y2="642" stroke="#286658" stroke-width="2" />
+    <text x="911" y="555" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">1</text>
+    <text x="911" y="634" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">0..1</text>
+    <text x="911" y="592" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">основание отзыва</text>
+  </g>
+  <g id="user-to-group">
+    <line x1="261" y1="511" x2="261" y2="642" stroke="#556476" stroke-width="2" stroke-dasharray="7 4" />
+    <text x="271" y="531" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">0..N</text>
+    <text x="271" y="634" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">0..N</text>
+    <text x="271" y="580" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">через auth_user_groups</text>
+  </g>
+  <text x="42" y="857" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">PK — первичный ключ; FK — внешний ключ; UQ — уникальность; ? — допускается NULL. Синим показаны таблицы Django.</text>
+</svg>

@@ -1,0 +1,14 @@
+graph TimPractice {
+  layout=neato
+  graph [overlap=true, splines=line, outputorder=edgesfirst, pad=0.28, bgcolor="#FFFFFF"]
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, fontcolor="#153B34", color="#A1BFB1", penwidth=1.2, fillcolor="#F1F7F2", margin="0.22,0.16", width=4.15, height=1.15]
+  edge [color="#7A9C88", penwidth=2.2]
+  center [pos="0,0!", width=2.55, height=1.12, fillcolor="#185747", fontcolor="white", color="#185747", label=<<B>TimPractice</B><BR/><FONT POINT-SIZE="11">Подбор и сопровождение</FONT><BR/><FONT POINT-SIZE="11">практики в АПК</FONT>>]
+  roles [pos="-4.55,1.8!", label=<<B>Участники</B><BR/>Студент · куратор<BR/>Организация сообщает условия<BR/>без доступа к системе>]
+  functions [pos="-4.55,0!", label=<<B>Функции</B><BR/>Каталог и подбор места<BR/>Сопровождение заявки<BR/>Проверка и публикация отзыва>]
+  data [pos="-4.55,-1.8!", label=<<B>Данные</B><BR/>Организация · место практики<BR/>Заявка на конкретное место<BR/>Отзыв по завершённой заявке>]
+  processes [pos="4.55,1.8!", label=<<B>Процессы</B><BR/>Выбор места и подача заявки<BR/>Согласование либо возврат<BR/>Завершение, отзыв и модерация>]
+  sources [pos="4.55,0!", label=<<B>Источники</B><BR/>Условия от организации<BR/>Подтверждение от куратора<BR/>Ответы практиканта>]
+  limits [pos="4.55,-1.8!", label=<<B>Ограничения и риски</B><BR/>Один отзыв на прохождение<BR/>Права проверяются на сервере<BR/>Нет ответа ≠ ноль>]
+  center -- {roles functions data processes sources limits}
+}

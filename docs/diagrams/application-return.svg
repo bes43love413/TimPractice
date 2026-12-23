@@ -1,0 +1,146 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="676" viewBox="55 12 1190 685" role="img" aria-labelledby="title desc">
+  <title id="title">BPMN-01. Согласование и возврат заявки</title>
+  <desc id="desc">Представление исходной модели application-return.bpmn. Куратор согласует поданную заявку либо возвращает её студенту с причиной.</desc>
+  <defs>
+    <marker id="arrow" refX="8" refY="4" markerWidth="9" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#39535a" />
+    </marker>
+  </defs>
+  <rect x="55" y="12" width="1190" height="685" fill="#fff" />
+  <text x="80" y="54" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start">BPMN-01. Согласование и возврат заявки</text>
+  <g id="Lane_Student">
+    <rect x="80.0" y="80.0" width="1140.0" height="250.0" fill="#f5fbf8" stroke="#729090" />
+    <text x="94.0" y="106.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">Студент</text>
+  </g>
+  <g id="Lane_Curator">
+    <rect x="80.0" y="330.0" width="1140.0" height="345.0" fill="#f7f9fc" stroke="#729090" />
+    <text x="94.0" y="356.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">Куратор</text>
+  </g>
+  <g id="Flow_1">
+    <polyline points="159,188 185,188" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+  </g>
+  <g id="Flow_2">
+    <polyline points="315,188 340,188 340,415 365,415" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+  </g>
+  <g id="Flow_3">
+    <polyline points="415,415 465,415" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+  </g>
+  <g id="Flow_4">
+    <polyline points="595,415 645,415" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+  </g>
+  <g id="Flow_5">
+    <polyline points="695,415 750,415" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+    <text x="722.0" y="405.2" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="11" font-weight="400" text-anchor="middle">Вернуть</text>
+  </g>
+  <g id="Flow_6">
+    <polyline points="670,440 670,582 750,582" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+    <text x="714.0" y="535.2" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="11" font-weight="400" text-anchor="middle">Согласовать</text>
+  </g>
+  <g id="Flow_7">
+    <polyline points="900,582 940,582" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+  </g>
+  <g id="Flow_8">
+    <polyline points="900,415 940,415" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+  </g>
+  <g id="Flow_9">
+    <polyline points="990,415 1030,415" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+    <text x="1009.5" y="404.68" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="11" font-weight="400" text-anchor="middle">Да</text>
+  </g>
+  <g id="Flow_10">
+    <polyline points="965,440 965,490 825,490 825,455" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+    <text x="912.0" y="505.68" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="11" font-weight="400" text-anchor="middle">Нет</text>
+  </g>
+  <g id="Flow_11">
+    <polyline points="1105,375 1105,228" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+  </g>
+  <g id="Flow_12">
+    <polyline points="1030,188 980,188" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+  </g>
+  <g id="Flow_13">
+    <polyline points="820,188 750,188" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+  </g>
+  <g id="Flow_14">
+    <polyline points="665,228 665,285 435,285 435,360 390,360 390,390" fill="none" stroke="#39535a" stroke-width="1.7" marker-end="url(#arrow)" />
+  </g>
+  <g id="Start">
+    <circle cx="141.0" cy="188.0" r="17.0" stroke="#355d55" fill="#fff" stroke-width="1.5" />
+    <text x="142.0" y="246.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="400" text-anchor="middle">Выбрано место</text>
+  </g>
+  <g id="Submit">
+    <rect x="185.0" y="148.0" width="130.0" height="80.0" rx="9" fill="#fff" stroke="#266554" stroke-width="1.8" />
+    <circle cx="197.0" cy="157.0" r="3" fill="none" stroke="#266554" />
+    <path d="M192.0 167.0 Q192.0 160.0 197.0 160.0 Q202.0 160.0 202.0 167.0 Z" fill="none" stroke="#266554" />
+    <text x="250.0" y="185.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">Подать</text>
+    <text x="250.0" y="201.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">заявку</text>
+  </g>
+  <g id="ReadReason">
+    <rect x="1030.0" y="148.0" width="150.0" height="80.0" rx="9" fill="#fff" stroke="#266554" stroke-width="1.8" />
+    <circle cx="1042.0" cy="157.0" r="3" fill="none" stroke="#266554" />
+    <path d="M1037.0 167.0 Q1037.0 160.0 1042.0 160.0 Q1047.0 160.0 1047.0 167.0 Z" fill="none" stroke="#266554" />
+    <text x="1105.0" y="177.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">Посмотреть</text>
+    <text x="1105.0" y="193.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">причину</text>
+    <text x="1105.0" y="209.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">возврата</text>
+  </g>
+  <g id="Edit">
+    <rect x="820.0" y="148.0" width="160.0" height="80.0" rx="9" fill="#fff" stroke="#266554" stroke-width="1.8" />
+    <circle cx="832.0" cy="157.0" r="3" fill="none" stroke="#266554" />
+    <path d="M827.0 167.0 Q827.0 160.0 832.0 160.0 Q837.0 160.0 837.0 167.0 Z" fill="none" stroke="#266554" />
+    <text x="900.0" y="185.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">Исправить</text>
+    <text x="900.0" y="201.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">описание задач</text>
+  </g>
+  <g id="Resubmit">
+    <rect x="580.0" y="148.0" width="170.0" height="80.0" rx="9" fill="#fff" stroke="#266554" stroke-width="1.8" />
+    <circle cx="592.0" cy="157.0" r="3" fill="none" stroke="#266554" />
+    <path d="M587.0 167.0 Q587.0 160.0 592.0 160.0 Q597.0 160.0 597.0 167.0 Z" fill="none" stroke="#266554" />
+    <text x="665.0" y="185.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">Повторно подать</text>
+    <text x="665.0" y="201.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">ту же заявку</text>
+  </g>
+  <g id="Merge">
+    <polygon points="390.0,390.0 415.0,415.0 390.0,440.0 365.0,415.0" fill="#fff4d6" stroke="#886a27" stroke-width="1.8" />
+    <text x="390.0" y="421.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="middle">×</text>
+  </g>
+  <g id="Review">
+    <rect x="465.0" y="375.0" width="130.0" height="80.0" rx="9" fill="#fff" stroke="#266554" stroke-width="1.8" />
+    <circle cx="477.0" cy="384.0" r="3" fill="none" stroke="#266554" />
+    <path d="M472.0 394.0 Q472.0 387.0 477.0 387.0 Q482.0 387.0 482.0 394.0 Z" fill="none" stroke="#266554" />
+    <text x="530.0" y="412.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">Рассмотреть</text>
+    <text x="530.0" y="428.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">заявку</text>
+  </g>
+  <g id="Decision">
+    <polygon points="670.0,390.0 695.0,415.0 670.0,440.0 645.0,415.0" fill="#fff4d6" stroke="#886a27" stroke-width="1.8" />
+    <text x="670.0" y="421.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="middle">×</text>
+    <text x="670.0" y="380.4" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="400" text-anchor="middle">Решение</text>
+  </g>
+  <g id="EnterReason">
+    <rect x="750.0" y="375.0" width="150.0" height="80.0" rx="9" fill="#fff" stroke="#266554" stroke-width="1.8" />
+    <circle cx="762.0" cy="384.0" r="3" fill="none" stroke="#266554" />
+    <path d="M757.0 394.0 Q757.0 387.0 762.0 387.0 Q767.0 387.0 767.0 394.0 Z" fill="none" stroke="#266554" />
+    <text x="825.0" y="404.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">Указать</text>
+    <text x="825.0" y="420.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">причину</text>
+    <text x="825.0" y="436.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">возврата</text>
+  </g>
+  <g id="ReasonValid">
+    <polygon points="965.0,390.0 990.0,415.0 965.0,440.0 940.0,415.0" fill="#fff4d6" stroke="#886a27" stroke-width="1.8" />
+    <text x="965.0" y="421.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="middle">×</text>
+    <text x="965.0" y="374.4" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="400" text-anchor="middle">Причина заполнена?</text>
+  </g>
+  <g id="Return">
+    <rect x="1030.0" y="375.0" width="150.0" height="80.0" rx="9" fill="#fff" stroke="#266554" stroke-width="1.8" />
+    <circle cx="1042.0" cy="384.0" r="3" fill="none" stroke="#266554" />
+    <path d="M1037.0 394.0 Q1037.0 387.0 1042.0 387.0 Q1047.0 387.0 1047.0 394.0 Z" fill="none" stroke="#266554" />
+    <text x="1105.0" y="412.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">Вернуть на</text>
+    <text x="1105.0" y="428.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">доработку</text>
+  </g>
+  <g id="Approve">
+    <rect x="750.0" y="542.0" width="150.0" height="80.0" rx="9" fill="#fff" stroke="#266554" stroke-width="1.8" />
+    <circle cx="762.0" cy="551.0" r="3" fill="none" stroke="#266554" />
+    <path d="M757.0 561.0 Q757.0 554.0 762.0 554.0 Q767.0 554.0 767.0 561.0 Z" fill="none" stroke="#266554" />
+    <text x="825.0" y="579.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">Согласовать</text>
+    <text x="825.0" y="595.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">заявку</text>
+  </g>
+  <g id="End">
+    <circle cx="958.0" cy="582.0" r="17.0" stroke="#355d55" fill="#fff" stroke-width="3.5" />
+    <text x="959.0" y="619.0" fill="#1d3439" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="400" text-anchor="middle">Согласована</text>
+  </g>
+</svg>

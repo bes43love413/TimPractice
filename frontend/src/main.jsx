@@ -1,0 +1,103 @@
+import React, {useEffect, useState} from "react";
+import {createRoot} from "react-dom/client";
+import AuthPanel from "./AuthPanel.jsx";
+import StudentApplications from "./StudentApplications.jsx";
+import CuratorApplications from "./CuratorApplications.jsx";
+import {StudentReviews, CuratorReviews, OrganizationFeedback} from "./PracticeReviews.jsx";
+import PlacementComparison from "./PlacementComparison.jsx";
+import PlacementMatch from "./PlacementMatch.jsx";
+import "./style.css";
+
+const formats = [["","Все форматы"],["onsite","На площадке"],["hybrid","Гибридный"],["remote","Удалённый"]];
+const pay = value => value === null ? "Оплата не указана" : value === 0 ? "Без оплаты" : new Intl.NumberFormat("ru-RU").format(value) + " ₽ / мес.";
+function getRoute() {
+  if (window.location.hash === "#applications") return "applications";
+  if (window.location.hash === "#curator/applications") return "curator";
+  if (window.location.hash === "#reviews") return "reviews";
+  if (window.location.hash === "#curator/reviews") return "moderation";
+  if (window.location.hash === "#match") return "match";
+  if (window.location.hash === "#compare") return "compare";
+  const compare = window.location.hash.match(/^#compare\/(\d+)$/);
+  if (compare) return "compare/" + compare[1];
+  const match = window.location.hash.match(/^#place\/(\d+)$/);
+  return match ? match[1] : null;
+}
+function App() {
+  const [route, setRoute] = useState(getRoute);
+  const myApplications = route === "applications";
+  const curatorQueue = route === "curator";
+  const studentReviews = route === "reviews";
+  const curatorReviews = route === "moderation";
+  const isWorkspace = myApplications || curatorQueue || studentReviews || curatorReviews;
+  const comparison = route === "compare" || route?.startsWith("compare/");
+  const matching = route === "match";
+  const specialPublic = comparison || matching;
+  const place = isWorkspace || specialPublic ? null : route;
+  const [session, setSession] = useState(null);
+  const student = session?.user?.role === "student";
+  const curator = session?.user?.role === "curator";
+  const [format, setFormat] = useState("");
+  const [query, setQuery] = useState("");
+  const [tick, reload] = useState(0);
+  const [result, setResult] = useState({loading:true});
+  useEffect(() => {
+    const onHash = () => { setRoute(getRoute()); window.scrollTo(0,0); };
+    window.addEventListener("hashchange",onHash);
+    return () => window.removeEventListener("hashchange",onHash);
+  }, []);
+  const url = place ? "/api/placements/" + place + "/" : "/api/placements/" + (format ? "?work_format=" + encodeURIComponent(format) : "");
+  useEffect(() => {
+    if (isWorkspace || specialPublic) return;
+    const controller = new AbortController();
+    setResult({loading:true});
+    fetch(url,{signal:controller.signal}).then(response => {
+      if (!response.ok) throw new Error(response.status === 404 ? "Такое место не найдено." : "Каталог недоступен.");
+      return response.json();
+    }).then(data => setResult({data,url})).catch(error => {
+      if (error.name !== "AbortError") setResult({error: error instanceof TypeError ? "Сервер не отвечает." : error.message, url});
+    });
+    return () => controller.abort();
+  }, [url,tick,isWorkspace,specialPublic]);
+  const data = result.url===url ? result.data : null;
+  let content = <p role="status">Загружаем данные…</p>;
+  if (result.url===url && result.error) content = <div role="alert"><p>{result.error}</p><button onClick={()=>reload(v=>v+1)}>Повторить</button></div>;
+  if (place && data) content = <><article className="detail"><span className="tag">{data.format_label}</span>
+    <h1>{data.title}</h1><p className="org">{data.organization.name}</p><p>{data.organization.description}</p>
+    <dl>{[["Регион практики", data.organization.district],["Направление",data.direction],["Минимальный курс",data.min_course],
+      ["Навыки",data.skills],["Предлагаемая оплата",pay(data.stipend_rub)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p><a href={"#compare/"+data.id}>Добавить это место к сравнению →</a></p></article>
+    <StudentApplications key={JSON.stringify([session?.user?.username,place])} session={session} placement={data.id}/>
+    <OrganizationFeedback organizationId={data.organization.id} placementId={data.id}/>
+    </>;
+  if (!place && Array.isArray(data)) {
+    const q=query.toLocaleLowerCase("ru").trim();
+    const found=data.filter(p=>[p.title,p.organization.name,p.direction,p.skills,p.organization.district].some(v=>v.toLocaleLowerCase("ru").includes(q)));
+    content=<><p className="counter" role="status">Найдено мест: {found.length}</p><div className="grid">
+      {found.map(p=><article className="card" key={p.id}><span className="tag">{p.format_label}</span><p className="dir">{p.direction}</p>
+      <h2><a href={"#place/"+p.id}>{p.title}</a></h2><p>{p.organization.name}</p><p className="district">{p.organization.district}</p>
+      <footer><span>от {p.min_course} курса</span><strong>{pay(p.stipend_rub)}</strong></footer></article>)}</div>
+      {!found.length && <div className="empty"><h2>Подходящих мест пока нет</h2><p>Попробуйте другой запрос или формат.</p>
+      <button onClick={()=>{setFormat("");setQuery("")}}>Сбросить фильтры</button></div>}</>;
+  }
+  if (myApplications) content = <StudentApplications key={JSON.stringify([session?.user?.username,route])} session={session}/>;
+  if (curatorQueue) content = <CuratorApplications key={session?.user?.username} session={session}/>;
+  if (studentReviews) content = student ? <StudentReviews session={session}/> : <p role="status">Войдите как студент, чтобы увидеть свои отзывы.</p>;
+  if (curatorReviews) content = curator ? <CuratorReviews session={session}/> : <p role="status">Войдите как куратор для проверки отзывов.</p>;
+  if (comparison) content = <PlacementComparison key={route} initialId={route.includes("/") ? Number(route.split("/")[1]) : undefined}/>;
+  if (matching) content = <PlacementMatch/>;
+  return <><header><div className="bar"><a className="brand" href="#catalog"><b>Т</b> TimPractice</a><AuthPanel session={session} setSession={setSession}/></div></header>
+    {<nav aria-label="Разделы TimPractice" className="student-nav"><div>
+      <a href="#catalog" aria-current={!isWorkspace && !specialPublic ? "page" : undefined}>Каталог практики</a>
+      <a href="#match" aria-current={matching ? "page" : undefined}>Умный подбор</a>
+      <a href="#compare" aria-current={comparison ? "page" : undefined}>Сравнение</a>
+      {student && <><a href="#applications" aria-current={myApplications ? "page" : undefined}>Мои заявки</a><a href="#reviews" aria-current={studentReviews ? "page" : undefined}>Мои отзывы</a></>}
+      {curator && <><a href="#curator/applications" aria-current={curatorQueue ? "page" : undefined}>Очередь заявок</a><a href="#curator/reviews" aria-current={curatorReviews ? "page" : undefined}>Модерация отзывов</a></>}
+    </div></nav>}
+    <main>{specialPublic ? null : studentReviews ? <section className="hero"><p className="eyebrow">04 / ЛИЧНЫЙ КАБИНЕТ</p><h1>Отзывы о практике</h1><p>Расскажите о выполненных задачах и условиях после подтверждения практики.</p></section> : curatorReviews ? <section className="hero"><p className="eyebrow">05 / КАБИНЕТ КУРАТОРА</p><h1>Модерация отзывов</h1><p>Проверьте анкеты перед публикацией в каталоге.</p></section> : curatorQueue ? <section className="hero"><p className="eyebrow">03 / КАБИНЕТ КУРАТОРА</p><h1>Очередь заявок</h1>
+      <p>Рассмотрите мотивацию студента, согласуйте место или объясните, что нужно исправить.</p></section> : myApplications ? <section className="hero"><p className="eyebrow">02 / ЛИЧНЫЙ КАБИНЕТ</p><h1>Мои заявки</h1>
+      <p>Проверяйте решения куратора и дополняйте заявки, которые он вернул на доработку.</p></section> : place ? <a className="back" href="#catalog">← Все места практики</a> : <><section className="hero"><p className="eyebrow">01 / КАТАЛОГ</p><h1>Где пройти практику?</h1>
+      <p>Посмотрите задачи, требования и условия у учебных организаций.</p><p><a href="#match">Подобрать практику под свои навыки</a> · <a href="#compare">Сравнить места</a></p></section>
+      <section className="controls" aria-label="Поиск и фильтры"><label>Поиск по каталогу<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Название, район или навык"/></label>
+      <label>Формат практики<select value={format} onChange={e=>setFormat(e.target.value)}>{formats.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></section></>}
+    {content}</main><div className="note">Учебный прототип. Все организации, места и условия в каталоге вымышлены.</div></>;
+}
+createRoot(document.getElementById("root")).render(<App/>);

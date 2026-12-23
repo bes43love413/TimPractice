@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 653" width="1520" height="653" role="img" aria-labelledby="title desc">
+  <title id="title">DFD-0. TimPractice и его пользователи</title>
+  <desc id="desc">Граница системы: кто передаёт исходные данные и какие сведения получает в ответ.</desc>
+  <defs>
+    <marker id="tip" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L8 3.5 L0 7 Z" fill="#42616b" />
+    </marker>
+    <marker id="future" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L8 3.5 L0 7 Z" fill="#6d4c86" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1520" height="653" fill="#fbfcfb" stroke="none" rx="0" stroke-width="1.6" />
+  <text x="32" y="32" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#12655c">TIM PRACTICE    /    МОДЕЛЬ ПОТОКОВ ДАННЫХ    /    DFD-0</text>
+  <text x="32" y="74" font-family="DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="start" fill="#162f37">TimPractice и его пользователи</text>
+  <text x="32" y="106" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#405b65">Граница системы: кто передаёт исходные данные и какие сведения получает в ответ.</text>
+  <rect x="36" y="159" width="189" height="365" fill="#f1f5f5" stroke="#a4b9ba" rx="0" stroke-width="1.6" />
+  <text x="130.5" y="338.5" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#405b65">E1</text>
+  <text x="130.5" y="362.5" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="600" text-anchor="middle" fill="#162f37">Студент</text>
+  <rect x="1295" y="159" width="189" height="365" fill="#f1f5f5" stroke="#a4b9ba" rx="0" stroke-width="1.6" />
+  <text x="1389.5" y="338.5" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#405b65">E2</text>
+  <text x="1389.5" y="362.5" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="600" text-anchor="middle" fill="#162f37">Куратор</text>
+  <rect x="597" y="159" width="326" height="365" fill="#eff7f4" stroke="#12655c" rx="17" stroke-width="1.6" />
+  <text x="760.0" y="308.5" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#12655c">P0</text>
+  <text x="760.0" y="334.5" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="650" text-anchor="middle" fill="#162f37">Сопровождать</text>
+  <text x="760.0" y="360.5" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="650" text-anchor="middle" fill="#162f37">студенческую</text>
+  <text x="760.0" y="386.5" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="650" text-anchor="middle" fill="#162f37">практику</text>
+  <line x1="225" y1="193.0" x2="597" y2="193.0" stroke="#42616b" stroke-width="1.8" marker-end="url(#tip)" />
+  <text x="411.0" y="186.0" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#42616b">F01 · Условия поиска, ID места</text>
+  <line x1="597" y1="236.28571428571428" x2="225" y2="236.28571428571428" stroke="#42616b" stroke-width="1.8" marker-end="url(#tip)" />
+  <text x="411.0" y="229.28571428571428" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#42616b">F02 · Места и условия</text>
+  <line x1="225" y1="279.57142857142856" x2="597" y2="279.57142857142856" stroke="#42616b" stroke-width="1.8" marker-end="url(#tip)" />
+  <text x="411.0" y="272.57142857142856" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#42616b">F05 · Сведения и запросы по заявке</text>
+  <line x1="597" y1="322.8571428571429" x2="225" y2="322.8571428571429" stroke="#42616b" stroke-width="1.8" marker-end="url(#tip)" />
+  <text x="411.0" y="315.8571428571429" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#42616b">F06 · Свои заявки и их состояния</text>
+  <line x1="225" y1="366.1428571428571" x2="597" y2="366.1428571428571" stroke="#6d4c86" stroke-width="1.8" marker-end="url(#future)" stroke-dasharray="7 4" />
+  <text x="411.0" y="359.1428571428571" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#6d4c86">F09 · Анкета или исправления</text>
+  <line x1="597" y1="409.42857142857144" x2="225" y2="409.42857142857144" stroke="#6d4c86" stroke-width="1.8" marker-end="url(#future)" stroke-dasharray="7 4" />
+  <text x="411.0" y="402.42857142857144" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#6d4c86">F10 · Состояние своей анкеты</text>
+  <line x1="225" y1="452.7142857142857" x2="597" y2="452.7142857142857" stroke="#6d4c86" stroke-width="1.8" marker-end="url(#future)" stroke-dasharray="7 4" />
+  <text x="411.0" y="445.7142857142857" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#6d4c86">F13 · Выбор области сводки</text>
+  <line x1="597" y1="496.0" x2="225" y2="496.0" stroke="#6d4c86" stroke-width="1.8" marker-end="url(#future)" stroke-dasharray="7 4" />
+  <text x="411.0" y="489.0" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#6d4c86">F14 · Публичные отзывы и сводка</text>
+  <line x1="1295" y1="193.0" x2="923" y2="193.0" stroke="#42616b" stroke-width="1.8" marker-end="url(#tip)" />
+  <text x="1109.0" y="186.0" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#42616b">F03 · Описания организаций и мест</text>
+  <line x1="923" y1="253.6" x2="1295" y2="253.6" stroke="#42616b" stroke-width="1.8" marker-end="url(#tip)" />
+  <text x="1109.0" y="246.6" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#42616b">F04 · Результат ведения каталога</text>
+  <line x1="1295" y1="314.2" x2="923" y2="314.2" stroke="#42616b" stroke-width="1.8" marker-end="url(#tip)" />
+  <text x="1109.0" y="307.2" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#42616b">F07 · Отбор и решения по заявкам</text>
+  <line x1="923" y1="374.8" x2="1295" y2="374.8" stroke="#42616b" stroke-width="1.8" marker-end="url(#tip)" />
+  <text x="1109.0" y="367.8" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#42616b">F08 · Очередь и итоги решений</text>
+  <line x1="1295" y1="435.4" x2="923" y2="435.4" stroke="#6d4c86" stroke-width="1.8" marker-end="url(#future)" stroke-dasharray="7 4" />
+  <text x="1109.0" y="428.4" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#6d4c86">F11 · Отбор анкет и решение</text>
+  <line x1="923" y1="496.0" x2="1295" y2="496.0" stroke="#6d4c86" stroke-width="1.8" marker-end="url(#future)" stroke-dasharray="7 4" />
+  <text x="1109.0" y="489.0" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#6d4c86">F12 · Очередь анкет и итог</text>
+  <text x="32" y="569" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#162f37">Чтение схемы</text>
+  <text x="32" y="595" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#405b65">Прямоугольник — внешняя роль; скруглённый блок — процесс. На контексте не показываются внутренние таблицы.</text>
+  <text x="32" y="619" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#405b65">Наконечник указывает получателя данных. Пунктиром отмечены потоки анкет и сводок; буквенно-цифровые коды расшифрованы в тексте.</text>
+</svg>

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="850" viewBox="0 0 1500 850" font-family="DejaVu Sans, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">A-0 — Сопровождать практику студента</title><desc id="desc">Один блок A0. Слева три входа, сверху три управления, справа три результата, снизу три механизма.</desc>
+<defs>
+<marker id="arrow-I" orient="auto" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" viewBox="0 0 12 12"><path d="M 0 1 L 11 6 L 0 11 Z" fill="#345c7b"/></marker>
+<marker id="arrow-C" orient="auto" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" viewBox="0 0 12 12"><path d="M 0 1 L 11 6 L 0 11 Z" fill="#8b5818"/></marker>
+<marker id="arrow-O" orient="auto" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" viewBox="0 0 12 12"><path d="M 0 1 L 11 6 L 0 11 Z" fill="#145947"/></marker>
+<marker id="arrow-M" orient="auto" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" viewBox="0 0 12 12"><path d="M 0 1 L 11 6 L 0 11 Z" fill="#435254"/></marker>
+<marker id="arrow-F" orient="auto" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" viewBox="0 0 12 12"><path d="M 0 1 L 11 6 L 0 11 Z" fill="#145947"/></marker>
+</defs>
+<rect x="0" y="0" width="1500" height="850" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="42" y="40" text-anchor="start" font-size="16" font-weight="700" fill="#145947">TIMPRACTICE   /   ФУНКЦИОНАЛЬНАЯ МОДЕЛЬ</text>
+<text x="42" y="86" text-anchor="start" font-size="35" font-weight="700" fill="#192e2a">Сопровождать практику студента</text>
+<text x="42" y="118" text-anchor="start" font-size="18" font-weight="400" fill="#435254">Контекст: от условий места до подтверждённого опыта. Публичная сводка учитывает только прошедшие модерацию анкеты.</text>
+<text x="1458" y="46" text-anchor="end" font-size="30" font-weight="700" fill="#145947">A-0</text>
+<rect x="32" y="185" width="1436" height="535" fill="#ffffff" stroke="#c3ceca" stroke-width="1"/>
+<rect x="389" y="337" width="722" height="207" fill="#edf6f1" stroke="#145947" stroke-width="2"/>
+<text x="402" y="357" text-anchor="start" font-size="13" font-weight="700" fill="#145947">A0</text>
+<text x="750.0" y="433" text-anchor="middle" font-size="19" font-weight="600" fill="#192e2a">Вести каталог, сопровождать заявки</text>
+<text x="750.0" y="458" text-anchor="middle" font-size="19" font-weight="600" fill="#192e2a">и обобщать опыт практики</text>
+<polyline points="493,185 493,337" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<polyline points="493,185 493,337" fill="none" stroke="#8b5818" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-C)"/>
+<text x="493" y="169" text-anchor="middle" font-size="17" font-weight="600" fill="#8b5818">C1 · Требования к каталогу</text>
+<polyline points="750,185 750,337" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<polyline points="750,185 750,337" fill="none" stroke="#8b5818" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-C)"/>
+<text x="750" y="169" text-anchor="middle" font-size="17" font-weight="600" fill="#8b5818">C2 · Права и статусы</text>
+<polyline points="997,185 997,337" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<polyline points="997,185 997,337" fill="none" stroke="#8b5818" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-C)"/>
+<text x="997" y="169" text-anchor="middle" font-size="17" font-weight="600" fill="#8b5818">C3 · Правила публикации</text>
+<polyline points="473,720 473,544" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<polyline points="473,720 473,544" fill="none" stroke="#435254" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-M)"/>
+<text x="473" y="751" text-anchor="middle" font-size="17" font-weight="600" fill="#435254">M1 · Куратор и каталог</text>
+<polyline points="730,720 730,544" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<polyline points="730,720 730,544" fill="none" stroke="#435254" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-M)"/>
+<text x="730" y="751" text-anchor="middle" font-size="17" font-weight="600" fill="#435254">M2 · Участники и API</text>
+<polyline points="1010,720 1010,544" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<polyline points="1010,720 1010,544" fill="none" stroke="#435254" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-M)"/>
+<text x="1010" y="751" text-anchor="middle" font-size="17" font-weight="600" fill="#435254">M3 · Участники и сервис</text>
+<polyline points="32,381 389,381" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<polyline points="32,381 389,381" fill="none" stroke="#345c7b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-I)"/>
+<text x="46" y="371" text-anchor="start" font-size="16" font-weight="600" fill="#345c7b">I1 · Условия и запрос</text>
+<polyline points="32,446 389,446" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<polyline points="32,446 389,446" fill="none" stroke="#345c7b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-I)"/>
+<text x="46" y="436" text-anchor="start" font-size="16" font-weight="600" fill="#345c7b">I2 · Данные и решения по заявке</text>
+<polyline points="32,511 389,511" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<polyline points="32,511 389,511" fill="none" stroke="#345c7b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-I)"/>
+<text x="46" y="501" text-anchor="start" font-size="16" font-weight="600" fill="#345c7b">I3 · Анкета и решение о публикации</text>
+<polyline points="1111,381 1467,381" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<polyline points="1111,381 1467,381" fill="none" stroke="#145947" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-O)"/>
+<text x="1454" y="371" text-anchor="end" font-size="16" font-weight="600" fill="#145947">O1 · Карточки мест практики</text>
+<polyline points="1111,446 1467,446" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<polyline points="1111,446 1467,446" fill="none" stroke="#145947" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-O)"/>
+<text x="1454" y="436" text-anchor="end" font-size="16" font-weight="600" fill="#145947">O2 · Статус и причина возврата</text>
+<polyline points="1111,511 1467,511" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<polyline points="1111,511 1467,511" fill="none" stroke="#145947" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-O)"/>
+<text x="1454" y="501" text-anchor="end" font-size="16" font-weight="600" fill="#145947">O3 · Отзывы и показатели</text>
+<rect x="32" y="778" width="1436" height="1" fill="#c3ceca" stroke="none" stroke-width="0"/>
+<text x="42" y="813" text-anchor="start" font-size="16" font-weight="400" fill="#435254">I — вход    ·    C — управление    ·    O — выход    ·    M — исполнитель или средство</text>
+<text x="1458" y="813" text-anchor="end" font-size="14" font-weight="600" fill="#145947">TimPractice  /  IDEF0</text>
+</svg>

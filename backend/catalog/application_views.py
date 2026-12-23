@@ -1,0 +1,69 @@
+"""Private, session-authenticated student endpoints for ФТ-03."""
+from collections.abc import Mapping
+
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
+from rest_framework import serializers, status
+from rest_framework.parsers import JSONParser
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import Application, Placement
+from .roles import IsStudent
+
+
+class StrictText(serializers.CharField):
+    def to_internal_value(self, value):
+        if not isinstance(value, str):
+            raise serializers.ValidationError("Укажите текст.")
+        return super().to_internal_value(value)
+
+
+class StrictObjectSerializer(serializers.Serializer):
+    def to_internal_value(self, data):
+        if isinstance(data, Mapping):
+            extra = data.keys() - self.fields.keys()
+            if extra:
+                raise serializers.ValidationError({key: "Неизвестное поле." for key in extra})
+        return super().to_internal_value(data)
+
+
+class SubmissionSerializer(StrictObjectSerializer):
+    placement = serializers.PrimaryKeyRelatedField(
+        queryset=Placement.objects.all(),
+        pk_field=serializers.IntegerField(min_value=1, max_value=2**63 - 1),
+    )
+    motivation = StrictText(max_length=1000)
+
+
+class ApplicationSummarySerializer(serializers.ModelSerializer):
+    placement_title = serializers.CharField(source="placement.title", read_only=True)
+
+    class Meta:
+        model = Application
+        fields = ["id", "placement", "placement_title", "motivation", "status", "return_reason", "created_at"]
+        read_only_fields = fields
+
+
+@method_decorator(never_cache, name="dispatch")
+class StudentApplications(APIView):
+    permission_classes = [IsStudent]
+    parser_classes = [JSONParser]
+
+    def get(self, request):
+        applications = (Application.objects.filter(student=request.user).select_related("placement")
+                        .order_by("-created_at", "-pk"))
+        return Response(ApplicationSummarySerializer(applications, many=True).data)
+
+    def post(self, request):
+        submission = SubmissionSerializer(data=request.data)
+        submission.is_valid(raise_exception=True)
+        values = submission.validated_data
+        # The database uniqueness constraint also protects repeated submissions.
+        application, created = Application.objects.get_or_create(
+            student=request.user, placement=values["placement"],
+            defaults={"motivation": values["motivation"]},
+        )
+        if not created:
+            return Response({"detail": "У вас уже есть заявка на это место."}, status=status.HTTP_409_CONFLICT)
+        return Response(ApplicationSummarySerializer(application).data, status=status.HTTP_201_CREATED)

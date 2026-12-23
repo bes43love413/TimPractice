@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_TimPracticeReturn" targetNamespace="https://timpractice.example/bpmn">
+  <bpmn:process id="Process_ApplicationReturn" name="СЦ-02. Согласование и возврат заявки" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_Application">
+      <bpmn:lane id="Lane_Student" name="Студент">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Submit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ReadReason</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Edit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Resubmit</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Curator" name="Куратор">
+        <bpmn:flowNodeRef>Merge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Decision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EnterReason</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ReasonValid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Return</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Approve</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Выбрано место">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Submit" name="Подать заявку">
+      <bpmn:documentation>Новая заявка получает статус submitted.</bpmn:documentation>
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="ReadReason" name="Посмотреть причину возврата">
+      <bpmn:documentation>GET /api/applications/: владелец видит return_reason.</bpmn:documentation>
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Edit" name="Исправить описание задач">
+      <bpmn:documentation>Изменить motivation, не создавать новую запись.</bpmn:documentation>
+      <bpmn:incoming>Flow_12</bpmn:incoming>
+      <bpmn:outgoing>Flow_13</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Resubmit" name="Повторно подать ту же заявку">
+      <bpmn:documentation>POST /api/applications/{id}/resubmit/: 200, submitted, return_reason очищается; ID прежний. Другой студент получает 404.</bpmn:documentation>
+      <bpmn:incoming>Flow_13</bpmn:incoming>
+      <bpmn:outgoing>Flow_14</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Merge">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:incoming>Flow_14</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Review" name="Рассмотреть заявку">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Decision" name="Решение">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="EnterReason" name="Указать причину возврата">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="ReasonValid" name="Причина заполнена?">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Return" name="Вернуть на доработку">
+      <bpmn:documentation>POST /api/curator/applications/{id}/return/: 200, returned, сохраняется return_reason; без причины 400, статус не меняется.</bpmn:documentation>
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Approve" name="Согласовать заявку">
+      <bpmn:documentation>После положительного рассмотрения статус approved.</bpmn:documentation>
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End" name="Согласована">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start" targetRef="Submit"/>
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Submit" targetRef="Merge"/>
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Merge" targetRef="Review"/>
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Review" targetRef="Decision"/>
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Decision" targetRef="EnterReason" name="Вернуть"/>
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Decision" targetRef="Approve" name="Согласовать"/>
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Approve" targetRef="End"/>
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="EnterReason" targetRef="ReasonValid"/>
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="ReasonValid" targetRef="Return" name="Да"/>
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="ReasonValid" targetRef="EnterReason" name="Нет"/>
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="Return" targetRef="ReadReason"/>
+    <bpmn:sequenceFlow id="Flow_12" sourceRef="ReadReason" targetRef="Edit"/>
+    <bpmn:sequenceFlow id="Flow_13" sourceRef="Edit" targetRef="Resubmit"/>
+    <bpmn:sequenceFlow id="Flow_14" sourceRef="Resubmit" targetRef="Merge"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_ApplicationReturn">
+    <bpmndi:BPMNPlane id="Plane_ApplicationReturn" bpmnElement="Process_ApplicationReturn">
+      <bpmndi:BPMNShape id="Shape_Student" bpmnElement="Lane_Student" isHorizontal="true">
+        <dc:Bounds x="80" y="80" width="1140" height="250"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Curator" bpmnElement="Lane_Curator" isHorizontal="true">
+        <dc:Bounds x="80" y="330" width="1140" height="345"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="Start">
+        <dc:Bounds x="123" y="170" width="36" height="36"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="98" y="211" width="88" height="20"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Submit" bpmnElement="Submit">
+        <dc:Bounds x="185" y="148" width="130" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_ReadReason" bpmnElement="ReadReason">
+        <dc:Bounds x="1030" y="148" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Edit" bpmnElement="Edit">
+        <dc:Bounds x="820" y="148" width="160" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Resubmit" bpmnElement="Resubmit">
+        <dc:Bounds x="580" y="148" width="170" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Merge" bpmnElement="Merge" isMarkerVisible="true">
+        <dc:Bounds x="365" y="390" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Review" bpmnElement="Review">
+        <dc:Bounds x="465" y="375" width="130" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Decision" bpmnElement="Decision" isMarkerVisible="true">
+        <dc:Bounds x="645" y="390" width="50" height="50"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="620" y="365" width="100" height="22"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EnterReason" bpmnElement="EnterReason">
+        <dc:Bounds x="750" y="375" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_ReasonValid" bpmnElement="ReasonValid" isMarkerVisible="true">
+        <dc:Bounds x="940" y="390" width="50" height="50"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="915" y="365" width="100" height="22"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Return" bpmnElement="Return">
+        <dc:Bounds x="1030" y="375" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Approve" bpmnElement="Approve">
+        <dc:Bounds x="750" y="542" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End" bpmnElement="End">
+        <dc:Bounds x="940" y="564" width="36" height="36"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="915" y="605" width="88" height="20"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_1" bpmnElement="Flow_1">
+        <di:waypoint x="159" y="188"/>
+        <di:waypoint x="185" y="188"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2" bpmnElement="Flow_2">
+        <di:waypoint x="315" y="188"/>
+        <di:waypoint x="340" y="188"/>
+        <di:waypoint x="340" y="415"/>
+        <di:waypoint x="365" y="415"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3" bpmnElement="Flow_3">
+        <di:waypoint x="415" y="415"/>
+        <di:waypoint x="465" y="415"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4" bpmnElement="Flow_4">
+        <di:waypoint x="595" y="415"/>
+        <di:waypoint x="645" y="415"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5" bpmnElement="Flow_5">
+        <di:waypoint x="695" y="415"/>
+        <di:waypoint x="750" y="415"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="704" y="390" width="48" height="20"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6" bpmnElement="Flow_6">
+        <di:waypoint x="670" y="440"/>
+        <di:waypoint x="670" y="582"/>
+        <di:waypoint x="750" y="582"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="674" y="520" width="80" height="20"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7" bpmnElement="Flow_7">
+        <di:waypoint x="900" y="582"/>
+        <di:waypoint x="940" y="582"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_8" bpmnElement="Flow_8">
+        <di:waypoint x="900" y="415"/>
+        <di:waypoint x="940" y="415"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_9" bpmnElement="Flow_9">
+        <di:waypoint x="990" y="415"/>
+        <di:waypoint x="1030" y="415"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="995" y="391" width="29" height="18"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_10" bpmnElement="Flow_10">
+        <di:waypoint x="965" y="440"/>
+        <di:waypoint x="965" y="490"/>
+        <di:waypoint x="825" y="490"/>
+        <di:waypoint x="825" y="455"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="892" y="492" width="40" height="18"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_11" bpmnElement="Flow_11">
+        <di:waypoint x="1105" y="375"/>
+        <di:waypoint x="1105" y="228"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_12" bpmnElement="Flow_12">
+        <di:waypoint x="1030" y="188"/>
+        <di:waypoint x="980" y="188"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_13" bpmnElement="Flow_13">
+        <di:waypoint x="820" y="188"/>
+        <di:waypoint x="750" y="188"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_14" bpmnElement="Flow_14">
+        <di:waypoint x="665" y="228"/>
+        <di:waypoint x="665" y="285"/>
+        <di:waypoint x="435" y="285"/>
+        <di:waypoint x="435" y="360"/>
+        <di:waypoint x="390" y="360"/>
+        <di:waypoint x="390" y="390"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

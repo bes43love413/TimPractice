@@ -1,0 +1,123 @@
+import React, {useEffect, useId, useRef, useState} from "react";
+
+const endpoint = "/api/applications/";
+const statuses = {
+  submitted: "На рассмотрении",
+  returned: "На доработке",
+  approved: "Согласована",
+  completed: "Практика подтверждена",
+};
+const dateFormat = new Intl.DateTimeFormat("ru-RU", {day:"numeric", month:"long", year:"numeric"});
+
+async function jsonRequest(path, options = {}) {
+  const response = await fetch(path, {credentials:"same-origin", ...options});
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const field = data?.motivation || data?.placement;
+    const message = response.status === 403 ? "Доступ не подтверждён. Обновите страницу и войдите как студент."
+      : data?.detail || (Array.isArray(field) ? field.join(" ") : field) || "Не удалось выполнить запрос. Попробуйте ещё раз.";
+    throw Object.assign(new Error(message), {status: response.status});
+  }
+  if (data === null) throw new Error("Сервер вернул неполный ответ. Попробуйте ещё раз.");
+  return data;
+}
+
+const explain = error => error instanceof TypeError ? "Сервер не отвечает. Проверьте соединение и попробуйте ещё раз." : error.message;
+
+function MotivationForm({placement, application, onSaved, onRefresh}) {
+  const [value,setValue] = useState(application?.motivation || "");
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState(null);
+  const inflight = useRef(null);
+  const id = useId();
+  useEffect(() => () => inflight.current?.abort(), []);
+  const valid = value.trim().length > 0 && value.trim() !== application?.motivation;
+  async function submit(event) {
+    event.preventDefault();
+    if (!valid || inflight.current) return;
+    const controller = new AbortController();
+    inflight.current = controller;
+    setBusy(true);
+    setError(null);
+    try {
+      const {csrf_token} = await jsonRequest("/api/auth/csrf/", {signal:controller.signal});
+      const saved = await jsonRequest(application ? endpoint + application.id + "/resubmit/" : endpoint, {
+        method:"POST", signal:controller.signal,
+        headers:{"Content-Type":"application/json","X-CSRFToken":csrf_token},
+        body: JSON.stringify(application ? {motivation:value.trim()} : {placement,motivation:value.trim()}),
+      });
+      onSaved(saved, Boolean(application));
+    } catch (e) {
+      if (!controller.signal.aborted) setError({text:explain(e), reload:e.status === 409});
+    } finally {
+      inflight.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+  return <form className="motivation" onSubmit={submit} aria-busy={busy}>
+    <label htmlFor={id}>{application ? "Исправленная мотивация" : "Мотивация"}</label>
+    <p id={id+"-hint"} className="subtle">{application ? "Уточните описание с учётом замечания. Номер заявки сохранится." : "Расскажите, какие задачи вам интересны и чему хотите научиться."}</p>
+    <textarea id={id} aria-describedby={id+"-hint "+id+"-count"} required rows={3} maxLength={1000} value={value}
+      onChange={event => setValue(event.target.value)} disabled={busy}/>
+    <div className="form-actions"><span className="subtle" id={id+"-count"}>{value.length} / 1000</span>
+      <button className="submit" disabled={!valid || busy}>{busy ? "Отправляем…" : application ? "Отправить повторно" : "Подать заявку"}</button></div>
+    {error && <div role="alert" className="form-error">{error.text} {error.reload && <button type="button" onClick={onRefresh}>Обновить заявки</button>}</div>}
+  </form>;
+}
+
+function Record({row, onSaved, onRefresh}) {
+  return <article className="app-panel">
+    <div className="app-top"><p className="eyebrow">ЗАЯВКА №{row.id}</p>
+      <span className={"status-badge "+row.status}>{statuses[row.status] || row.status}</span></div>
+    <h2><a href={"#place/"+row.placement}>{row.placement_title}</a></h2>
+    <p className="subtle">Подана <time dateTime={row.created_at}>{dateFormat.format(new Date(row.created_at))}</time></p>
+    <p className="field-name">Ваша мотивация</p><p className="user-text">{row.motivation}</p>
+    {row.status === "returned" && <><aside className="return-note"><strong>Причина возврата</strong><p className="user-text">{row.return_reason}</p></aside>
+      <MotivationForm application={row} onSaved={onSaved} onRefresh={onRefresh}/></>}
+  </article>;
+}
+
+function Workspace({placement}) {
+  const [rows,setRows] = useState(null);
+  const [issue,setIssue] = useState("");
+  const [notice,setNotice] = useState("");
+  const [version,setVersion] = useState(0);
+  const refresh = () => { setNotice(""); setIssue(""); setRows(null); setVersion(v=>v+1); };
+  useEffect(() => {
+    const ctrl = new AbortController();
+    jsonRequest(endpoint, {signal:ctrl.signal}).then(list => {
+      if (!Array.isArray(list)) throw new Error("Не удалось прочитать список заявок.");
+      setRows(list);
+    }).catch(error => { if (!ctrl.signal.aborted) setIssue(explain(error)); });
+    return () => ctrl.abort();
+  }, [version]);
+  function saved(row, correction) {
+    setRows(list => [row,...list.filter(item=>item.id!==row.id)].sort((a,b)=>b.created_at.localeCompare(a.created_at) || b.id-a.id));
+    setNotice(correction ? "Исправления отправлены куратору." : "Заявка отправлена куратору.");
+  }
+  if (issue) return <div className="app-panel"><p role="alert">{issue}</p><button onClick={refresh}>Повторить загрузку заявок</button></div>;
+  if (!rows) return <p className="app-panel" role="status">Загружаем ваши заявки…</p>;
+  if (placement != null) {
+    const existing = rows.find(row=>row.placement===placement);
+    return <section className="app-panel"><p className="eyebrow">ЗАЯВКА НА ПРАКТИКУ</p>
+      {notice && <p className="success" role="status">{notice}</p>}
+      {existing ? <><h2>Вы уже подали заявку на это место</h2><p>Заявка №{existing.id} · {statuses[existing.status] || existing.status}</p>
+        <a href="#applications">Перейти в мои заявки →</a></> :
+        <><h2>Откликнуться на место</h2><MotivationForm placement={placement} onSaved={saved} onRefresh={refresh}/></>}
+    </section>;
+  }
+  return <section aria-label="Личные заявки"><div className="app-toolbar"><p className="eyebrow">ВСЕГО ЗАЯВОК: {rows.length}</p>
+    <button onClick={refresh}>Обновить список</button></div>
+    {notice && <p className="success" role="status">{notice}</p>}
+    {!rows.length ? <div className="app-panel"><h2>У вас пока нет заявок</h2><p>Выберите место практики и расскажите, почему хотите туда попасть.</p><a href="#catalog">Найти место в каталоге →</a></div>
+      : rows.map(row=><Record key={row.id} row={row} onSaved={saved} onRefresh={refresh}/>)}
+  </section>;
+}
+
+export default function StudentApplications({session,placement}) {
+  if (!session) return <p className="app-panel" role="status">Проверяем доступ к заявкам…</p>;
+  if (session?.user?.role !== "student") return <section className="app-panel"><h2>{placement != null ? "Заявка на практику" : "Кабинет студента"}</h2>
+    <p>{session.authenticated ? "Этот раздел доступен только студентам." : "Войдите как студент через кнопку «Вход», чтобы работать со своими заявками."}</p>
+    {placement == null && <a href="#catalog">Открыть каталог →</a>}</section>;
+  return <Workspace placement={placement}/>;
+}

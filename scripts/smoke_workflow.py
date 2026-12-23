@@ -1,0 +1,221 @@
+"""Полный локальный smoke-тест TimPractice: от заявки до опубликованного отзыва.
+
+Из корня проекта, в отдельном Python-окружении:
+  python -m pip install -r backend/requirements.txt
+  python -m pip install playwright
+  python -m playwright install chromium
+  npm ci --prefix frontend
+  python scripts/smoke_workflow.py
+
+Нужны Node.js версии, указанной в frontend/package.json, и два свободных
+локальных порта (выбираются автоматически). Уже запущенные серверы не
+используются. База SQLite, ключ Django и пароли одноразовые; исходные
+backend/db.sqlite3 и backend/.env не копируются и не открываются.
+TIMPRACTICE_CHROMIUM — необязательный путь к установленному Chromium;
+TIMPRACTICE_BACKEND_PYTHON — Python с Django, если он в отдельном окружении.
+"""
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.error import URLError
+from urllib.request import urlopen
+
+from playwright.sync_api import expect, sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def verify(origin, password):
+    def btn(page, name):
+        return page.get_by_role("button", name=name, exact=True)
+
+    def login(page, name):
+        btn(page, "Вход").click()
+        page.get_by_label("Логин", exact=True).fill(name)
+        page.get_by_label("Пароль", exact=True).fill(password)
+        btn(page, "Войти").click()
+        expect(btn(page, "Выйти")).to_be_visible()
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("TIMPRACTICE_CHROMIUM") or None)
+        try:
+            student, curator, guest = [
+                browser.new_context(viewport={"width": width, "height": 900}, locale="ru-RU").new_page()
+                for width in (390, 1366, 390)
+            ]
+            errors = []
+            for page in (student, curator, guest):
+                page.on("pageerror", lambda exc: errors.append(str(exc)))
+            student.goto(origin + "/#reviews")
+            expect(student.get_by_text("Войдите как студент, чтобы увидеть свои отзывы.")).to_be_visible()
+            login(student, "demo_student")
+            expect(student.get_by_role("heading", name="Мои отзывы")).to_be_visible()
+            curator.goto(origin + "/#curator/applications")
+            login(curator, "demo_curator")
+            expect(curator.get_by_text("Заявок с таким статусом пока нет")).to_be_visible()
+            guest.goto(origin + "/#place/1")
+
+            student.get_by_role("link", name="Каталог практики").click()
+            student.get_by_role("link", name="Ассистент в агрохимической лаборатории").click()
+            student.get_by_label("Мотивация", exact=True).fill("Хочу исследовать почвенные пробы.")
+            btn(student, "Подать заявку").click()
+            student.get_by_role("link", name="Перейти в мои заявки").click()
+            expect(student.get_by_text("На рассмотрении", exact=True)).to_be_visible()
+            application_id = student.request.get(origin + "/api/applications/").json()[0]["id"]
+            btn(curator, "Обновить список").click()
+            btn(curator, "Вернуть на доработку").click()
+            reason = "Уточните, какие показатели почвы будете измерять."
+            curator.get_by_label("Причина возврата").fill(reason)
+            btn(curator, "Отправить на доработку").click()
+            expect(curator.get_by_text("Студенту отправлена причина возврата.", exact=False)).to_be_visible()
+            btn(student, "Обновить список").click()
+            expect(student.get_by_text(reason)).to_be_visible()
+            student.get_by_label("Исправленная мотивация").fill("Хочу измерять кислотность почвы.")
+            btn(student, "Отправить повторно").click()
+            expect(student.get_by_text("Исправления отправлены куратору.")).to_be_visible()
+            btn(curator, "Обновить список").click()
+            btn(curator, "Согласовать").click()
+            btn(curator, "Да, подтвердить").click()
+            expect(curator.get_by_text("Место согласовано.", exact=False)).to_be_visible()
+            curator.get_by_label("Статус заявки").select_option("approved")
+            btn(curator, "Подтвердить прохождение").click()
+            btn(curator, "Да, подтвердить").click()
+            expect(curator.get_by_text("Прохождение практики подтверждено.", exact=False)).to_be_visible()
+            apps = student.request.get(origin + "/api/applications/").json()
+            assert len(apps) == 1 and (apps[0]["id"], apps[0]["status"]) == (application_id, "completed")
+
+            student.get_by_role("link", name="Мои отзывы").click()
+            btn(student, "Оставить отзыв").click()
+            student.get_by_label("Общая оценка").select_option("5")
+            student.get_by_label("Какие задачи вы выполняли?").fill("Отбирал почвенные пробы.")
+            student.get_by_label("Фактическая оплата в месяц").fill("0")
+            student.get_by_label("Был наставник").select_option("yes")
+            btn(student, "Отправить отзыв").click()
+            expect(student.get_by_text("Отзыв отправлен куратору на проверку.")).to_be_visible()
+            review = student.request.get(origin + "/api/reviews/").json()[0]
+            paths = [origin + "/api/placements/1/", origin + "/api/organizations/1/"]
+
+            def still_private():
+                for path in paths:
+                    assert guest.request.get(path + "stats/").json()["review_count"] == 0
+                    assert guest.request.get(path + "reviews/").json() == []
+
+            still_private()
+            curator.get_by_role("link", name="Модерация отзывов").click()
+            btn(curator, "Вернуть на доработку").click()
+            curator.get_by_label("Причина возврата").fill("Опишите также обработку результатов.")
+            btn(curator, "Подтвердить возврат").click()
+            expect(curator.get_by_text("Отзыв возвращён студенту с комментарием.")).to_be_visible()
+            still_private()
+            btn(student, "Обновить отзывы").click()
+            expect(student.get_by_text("Опишите также обработку результатов.")).to_be_visible()
+            btn(student, "Исправить отзыв").click()
+            final = "Отбирал пробы и заносил измерения кислотности почвы в лабораторный журнал."
+            student.get_by_label("Какие задачи вы выполняли?").fill(final)
+            btn(student, "Отправить повторно").click()
+            expect(student.get_by_text("Отзыв отправлен куратору на проверку.")).to_be_visible()
+            edited = student.request.get(origin + "/api/reviews/").json()
+            assert len(edited) == 1 and (edited[0]["id"], edited[0]["status"]) == (review["id"], "pending")
+            btn(curator, "Обновить очередь").click()
+            expect(curator.get_by_text(final)).to_be_visible()
+            btn(curator, "Опубликовать отзыв").click()
+            expect(curator.get_by_text("Отзыв опубликован и включён в статистику.")).to_be_visible()
+            for path in paths:
+                stats = guest.request.get(path + "stats/").json()
+                assert (stats["review_count"], stats["average_pay_rub"], stats["pay_answer_count"]) == (1, 0, 1)
+                assert stats["had_mentor"]["percent"] == 100 and stats["stayed_employed"]["percent"] is None
+                rows = guest.request.get(path + "reviews/").json()
+                assert len(rows) == 1 and rows[0]["tasks"] == final
+                assert not set(rows[0]) & {"student", "username", "student_username", "application", "return_reason"}
+            guest.reload()
+            expect(guest.get_by_text(final)).to_be_visible()
+            btn(guest, "Вся организация").click()
+            expect(guest.locator(".rv-count")).to_have_text("Организация · Опубликовано отзывов: 1")
+            expect(guest.get_by_text("demo_student", exact=True)).to_have_count(0)
+            for page in (student, curator, guest):
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            btn(student, "Выйти").click()
+            expect(student.get_by_text("Войдите как студент, чтобы увидеть свои отзывы.")).to_be_visible()
+            assert not errors, errors
+            print("OK: возврат и повторная подача заявки и отзыва, согласование, публикация, статистика, выход.")
+        finally:
+            browser.close()
+
+
+def run():
+    frontend = ROOT / "frontend"
+    vite = frontend / "node_modules/vite/bin/vite.js"
+    node = shutil.which("node")
+    if not node or not vite.is_file():
+        raise SystemExit("Нужны Node.js и зависимости: npm ci --prefix frontend")
+    # Keep both sockets open while reserving ports so they cannot be identical.
+    with socket.socket() as a, socket.socket() as b:
+        a.bind(("127.0.0.1", 0)); b.bind(("127.0.0.1", 0))
+        backend_port, frontend_port = a.getsockname()[1], b.getsockname()[1]
+    origin = f"http://127.0.0.1:{frontend_port}"
+    password = secrets.token_urlsafe(24)
+    env = dict(os.environ, DJANGO_SETTINGS_MODULE="qa_settings", SECRET_KEY=secrets.token_urlsafe(48), DEBUG="false", QA_PASSWORD=password)
+    python = os.getenv("TIMPRACTICE_BACKEND_PYTHON") or sys.executable
+    with tempfile.TemporaryDirectory(prefix="timpractice-smoke-") as directory:
+        temp = Path(directory)
+        backend = temp / "backend"
+        backend.mkdir()
+        shutil.copy2(ROOT / "backend/manage.py", backend)
+        for name in ("config", "catalog"):
+            shutil.copytree(ROOT / "backend" / name, backend / name, ignore=shutil.ignore_patterns("__pycache__", ".env*", "*.sqlite3*"))
+        (backend / "qa_settings.py").write_text(
+            "from config.settings import *\n"
+            "DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'smoke.sqlite3'}}\n",
+            encoding="utf-8",
+        )
+        def manage(*args):
+            subprocess.run([python, "manage.py", *args], cwd=backend, env=env, stdout=subprocess.DEVNULL, check=True)
+        manage("migrate", "--noinput")
+        manage("loaddata", "demo_catalog")
+        manage("demo_accounts")
+        manage("shell", "-c", "import os; from django.contrib.auth import get_user_model; "
+               "users = get_user_model().objects.filter(username__in=['demo_student','demo_curator']); "
+               "[(u.set_password(os.environ['QA_PASSWORD']), u.save()) for u in users]")
+        cfg = temp / "vite.config.mjs"
+        cfg.write_text("export default " + json.dumps({
+            "root": str(frontend), "cacheDir": str(temp / "vite-cache"),
+            "envDir": str(temp), "server": {"host": "127.0.0.1", "port": frontend_port,
+                "strictPort": True, "proxy": {"/api": {"target": f"http://127.0.0.1:{backend_port}", "changeOrigin": False}}},
+        }), encoding="utf-8")
+        procs = []
+        try:
+            for command, path in [([python, "manage.py", "runserver", f"127.0.0.1:{backend_port}", "--noreload"], backend),
+                                  ([node, str(vite), "--config", str(cfg), "--configLoader", "native"], frontend)]:
+                procs.append(subprocess.Popen(command, cwd=path, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline and all(p.poll() is None for p in procs):
+                try:
+                    with urlopen(origin + "/api/placements/", timeout=1) as response:
+                        if response.status == 200 and len(json.load(response)) == 3:
+                            break
+                except (URLError, OSError):
+                    pass
+                time.sleep(.15)
+            else:
+                raise RuntimeError("Учебные серверы не запустились или демоданные недоступны.")
+            verify(origin, password)
+        finally:
+            for proc in reversed(procs):
+                if proc.poll() is None:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        proc.kill(); proc.wait()
+
+
+if __name__ == "__main__":
+    run()

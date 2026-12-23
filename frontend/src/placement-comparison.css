@@ -1,0 +1,35 @@
+.pc-view {margin:24px 0; min-width:0}
+.pc-heading {margin-bottom:20px; max-width:76ch}
+.pc-heading h1 {font-size:clamp(1.7rem,3.8vw,3rem)}
+.pc-choices {display:flex; flex-wrap:wrap; gap:12px; align-items:end; background:white;
+  border:1px solid #d4dfd4; border-radius:12px; padding:16px; margin-bottom:16px}
+.pc-choices label {display:grid; flex:1 1 200px; gap:4px; min-width:0; font-size:.88rem; font-weight:650}
+.pc-choices select {min-width:0; width:100%; font-size:.92rem; font-weight:400}
+.pc-actions:empty {display:none}
+.pc-actions button,.pc-retry {color:#214f3a; border-color:#9bb39e; font-size:.86rem}
+.pc-table-wrap {overflow:auto; border:1px solid #d4dfd4; border-radius:12px; background:white; max-width:100%;
+  overscroll-behavior-x:contain}
+.pc-table {width:100%; border-spacing:0; table-layout:fixed; font-size:.92rem}
+.pc-table caption {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+.pc-table th,.pc-table td {text-align:left; vertical-align:top; overflow-wrap:anywhere; padding:10px 12px;
+  border-bottom:1px solid #e1e7de; border-right:1px solid #e1e7de}
+.pc-table th:last-child,.pc-table td:last-child {border-right:none}
+.pc-table tbody:last-child tr:last-child>* {border-bottom:none}
+.pc-table thead th {background:#214d3d; color:#fff; font-weight:650}
+.pc-table thead th:first-child {width:23%}
+.pc-table thead a:focus-visible {outline-color:#dcf68b}
+.pc-table th[scope="row"] {background:#f8faf5; color:#354c3e; font-weight:550}
+.pc-table .pc-section th {background:#e5efdd; color:#284731; font-weight:700}
+.pc-retry {display:block; margin-top:8px; padding:4px 8px; max-width:100%}
+.pc-footnote,.pc-scroll-tip {color:#485d50; font-size:.86rem; margin:.8rem 0}
+.pc-scroll-tip {display:none}
+.pc-notice {border-left:3px solid #769979; padding:10px 14px; background:white}
+@media (max-width:680px) {
+  .pc-scroll-tip {display:block}
+  .pc-table {min-width:38rem}
+  .pc-table th,.pc-table td {padding:8px}
+  .pc-table thead th:first-child {width:8rem}
+  .pc-table th[scope="row"],.pc-table thead th:first-child {position:sticky; left:0; z-index:1; box-shadow:1px 0 #cbd6c8}
+  .pc-choices {padding:12px; align-items:stretch}
+  .pc-choices label {flex-basis:100%}
+}

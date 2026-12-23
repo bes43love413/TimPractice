@@ -1,0 +1,23 @@
+.rv .rv-heading,.rv .rv-actions,.rv .rv-scope{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rv .rv-actions,.rv .rv-scope{justify-content:flex-start;margin:14px 0}
+.rv h3{margin:0;font-size:1.04rem;line-height:1.35}
+.rv .rv-heading{margin-bottom:12px}
+.rv .rv-card,.rv .rv-public-row{padding:16px 0;border-top:1px solid #d6dfd1}
+.rv .rv-card:last-child,.rv .rv-public-row:last-child{padding-bottom:0}
+.rv .rv-score{font-weight:650;font-size:.92rem;color:#345342}
+.rv .rv-details,.rv .rv-metrics{margin:10px 0 16px}
+.rv .rv-details div{grid-template-columns:minmax(8rem,55%) minmax(0,1fr)}
+.rv .rv-form{display:grid;gap:8px;max-width:48rem}
+.rv fieldset{margin:0;border:0;padding:0;min-width:0}
+.rv legend{font-weight:700;margin-bottom:5px}
+.rv .rv-form label{display:grid;gap:3px;margin:9px 0;font-size:.9rem;font-weight:650}
+.rv .rv-form textarea{resize:vertical;border:1px solid #829787;color:inherit;font:inherit;padding:8px 11px;border-radius:6px;min-width:0;width:100%}
+.rv .rv-form input,.rv .rv-form select{min-width:0;width:100%}
+.rv .rv-fields,.rv .rv-metrics{display:grid;gap:8px 16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.rv .rv-metrics div{display:block;background:#f0f4eb;border:0;border-radius:8px;padding:12px}
+.rv .rv-metrics dd{font-weight:700;font-size:1.12rem}
+.rv .rv-metrics small{font-weight:400;font-size:.76rem;display:block;color:#52675a}
+.rv .rv-count{font-size:.9rem}
+.rv [aria-pressed=true]{color:white;background:#23573f;border-color:#23573f}
+.rv details{margin:12px 0}.rv summary{cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+.rv .rv-scope button{font-size:.88rem}
