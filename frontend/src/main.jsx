@@ -8,7 +8,8 @@ import PlacementComparison from "./PlacementComparison.jsx";
 import PlacementMatch from "./PlacementMatch.jsx";
 import {CatalogFilters, CatalogHero, CatalogResults, FavoritesPage, GuestApplication, PlacementDetail} from "./Catalog.jsx";
 import {emptyFilters, listUrl} from "./catalogState.js";
-import {catalogPayload} from "./catalogExperience.js";
+import {apiErrorMessage} from "./apiErrors.js";
+import {catalogPayload, pagedCatalogUrl} from "./catalogExperience.js";
 import useCatalogFilters from "./useCatalogFilters.js";
 import useFavorites from "./useFavorites.js";
 import HomePage from "./HomePage.jsx";
@@ -34,9 +35,13 @@ function usePublicData(url) {
     const controller = new AbortController();
     let active = true;
     setResult({});
-    fetch(url,{signal:controller.signal}).then(response => {
-      if (!response.ok) throw new Error(response.status === 404 ? "Такое место не найдено." : "Каталог недоступен.");
-      return response.json().then(data=>catalogPayload(url,data));
+    fetch(url,{signal:controller.signal}).then(async response => {
+      if (!response.ok) {
+        const payload = await response.json().catch(()=>null);
+        throw new Error(response.status===404 ? "Такое место не найдено."
+          : apiErrorMessage(payload,"Каталог недоступен.",{q:"Поиск", min_stipend_rub:"Минимальная оплата"}));
+      }
+      return catalogPayload(url,await response.json());
     }).then(data => {if (active) setResult({url,data});}).catch(error => {
       if (active && error.name !== "AbortError") setResult({url,error:error instanceof TypeError ? "Сервер не отвечает." : error.message});
     });
@@ -58,7 +63,7 @@ function App() {
   const matching=route==="match", comparison=Boolean(compareOrigin && !comparePlace), isSaved=route==="favorites";
   const isWorkspace=workspace.has(route), area=areas[route];
   const student=session?.user?.role==="student", curator=session?.user?.role==="curator";
-  const url=place ? "/api/placements/"+place+"/" : route==="catalog" ? listUrl(filters) : isSaved ? listUrl({}) : null;
+  const url=place ? "/api/placements/"+place+"/" : route==="catalog" ? pagedCatalogUrl(filters) : isSaved ? listUrl({}) : null;
   const {data,error,retry}=usePublicData(url);
 
   useEffect(()=>{
@@ -91,7 +96,7 @@ function App() {
       <StudentApplications key={JSON.stringify([session?.user?.username,place])} session={session} placement={data.id}/>}</div>}
     feedback={<OrganizationFeedback key={data.id} organizationId={data.organization.id} placementId={data.id}/>}/>;
   else if (isSaved && Array.isArray(data)) content=<FavoritesPage data={data} favorites={favorites}/>;
-  else if (route==="catalog" && Array.isArray(data)) content=<CatalogResults data={data} filters={filters} setFilters={setFilters} favorites={favorites}/>;
+  else if (route==="catalog" && data) content=<CatalogResults data={data} filters={filters} setFilters={setFilters} favorites={favorites}/>;
   else if (route==="applications") content=<StudentApplications key={JSON.stringify([session?.user?.username,route])} session={session}/>;
   else if (route==="curator/applications") content=<CuratorApplications key={session?.user?.username} session={session}/>;
   else if (route==="reviews") content=student ? <StudentReviews session={session}/> : <p role="status">Войдите как студент, чтобы увидеть свои отзывы.</p>;
