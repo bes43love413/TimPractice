@@ -7,6 +7,18 @@ const stars = new Intl.NumberFormat("ru-RU", {maximumFractionDigits:1});
 export function money(value) {
   return value == null ? "Оплата не указана" : value === 0 ? "Без оплаты" : rubles.format(value) + " ₽ / мес.";
 }
+export function canApply(place) {
+  return place?.can_apply === true;
+}
+export function cardTypeLabel(place) {
+  if (place?.reference || place?.card_type === "reference") return place.reference?.label || "Справочная карточка";
+  if (place?.card_type === "demo") return "Учебное место";
+  if (place?.card_type === "vacancy") return "Реальное место";
+  return "Тип места не уточнён";
+}
+export function admissionLabel(place) {
+  return place?.admission_label || "Приём не подтверждён";
+}
 export function courseLabel(value) {
   return value == null ? "Курс не указан" : "С " + value + " курса";
 }
@@ -31,7 +43,7 @@ function descendingKnown(a, b) {
 export function searchAndSort(places, query, sort) {
   const words = normalize(query).split(/[\s,]+/u).filter(Boolean);
   const result = places.filter(place => {
-    const fields = [place.title, place.organization?.name, place.organization?.district, place.organization?.city, place.city, place.direction, place.skills].map(normalize);
+    const fields = [place.title, place.organization?.name, place.organization?.district, place.organization?.city, place.city, place.direction, place.skills, place.requirements].map(normalize);
     return words.every(word => fields.some(field => field.includes(word)));
   });
   if (sort === "title") result.sort((a,b) => collator.compare(a.title, b.title));

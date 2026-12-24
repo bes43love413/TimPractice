@@ -1,6 +1,7 @@
 """Private, session-authenticated student endpoints for ФТ-03."""
 from collections.abc import Mapping
 
+from django.db import transaction
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from rest_framework import serializers, status
@@ -30,10 +31,15 @@ class StrictObjectSerializer(serializers.Serializer):
 
 class SubmissionSerializer(StrictObjectSerializer):
     placement = serializers.PrimaryKeyRelatedField(
-        queryset=Placement.objects.all(),
+        queryset=Placement.objects.public().select_related("organization", "reference"),
         pk_field=serializers.IntegerField(min_value=1, max_value=2**63 - 1),
     )
     motivation = StrictText(max_length=1000)
+
+    def validate_placement(self, placement):
+        if not placement.can_apply:
+            raise serializers.ValidationError(placement.admission_label + ". Подать заявку нельзя.")
+        return placement
 
 
 class ApplicationSummarySerializer(serializers.ModelSerializer):
@@ -60,10 +66,15 @@ class StudentApplications(APIView):
         submission.is_valid(raise_exception=True)
         values = submission.validated_data
         # The database uniqueness constraint also protects repeated submissions.
-        application, created = Application.objects.get_or_create(
-            student=request.user, placement=values["placement"],
-            defaults={"motivation": values["motivation"]},
-        )
+        with transaction.atomic():
+            placement = Placement.objects.select_for_update().select_related("organization").filter(
+                pk=values["placement"].pk).first()
+            if placement is None or not placement.can_apply:
+                raise serializers.ValidationError({"placement": "Приём заявок больше не доступен."})
+            application, created = Application.objects.get_or_create(
+                student=request.user, placement=placement,
+                defaults={"motivation": values["motivation"]},
+            )
         if not created:
             return Response({"detail": "У вас уже есть заявка на это место."}, status=status.HTTP_409_CONFLICT)
         return Response(ApplicationSummarySerializer(application).data, status=status.HTTP_201_CREATED)

@@ -1,4 +1,5 @@
 import {numberRu} from "./reviewFields.js";
+import {admissionLabel, cardTypeLabel} from "./catalogState.js";
 
 export function defaultSelection(places, initialId) {
   const requested = String(initialId ?? "").split(",")
@@ -26,12 +27,16 @@ export function shouldShowComparisonRow(values, onlyDifferences, pending = false
 const missing = value => value === null || value === undefined;
 const text = value => value || "Не указано";
 export const terms = [
+  ["Тип карточки", cardTypeLabel],
+  ["Приём заявок", admissionLabel],
   ["Организация", p => text(p.organization.name)],
+  ["Город / населённый пункт", p => text(p.organization.city)],
   ["Район", p => text(p.organization.district)],
   ["Направление", p => text(p.direction)],
   ["Минимальный курс", p => missing(p.min_course) ? "Не указан" : String(p.min_course)],
   ["Формат", p => text(p.format_label)],
-  ["Навыки", p => text(p.skills)],
+  ["Навыки и темы практики", p => text(p.skills)],
+  ["Дополнительные требования", p => text(p.requirements)],
   ["Предлагаемая оплата в месяц", p => missing(p.stipend_rub) ? "Не указана"
     : p.stipend_rub === 0 ? "Без оплаты (0 ₽)" : numberRu(p.stipend_rub) + " ₽"],
 ];

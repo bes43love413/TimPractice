@@ -40,10 +40,8 @@ class CatalogFilterTests(TestCase):
                 (1, Review.Status.RETURNED, 1), (2, Review.Status.PENDING, 3))):
             student = get_user_model().objects.create_user(username=f"catalog-student-{i}")
             application = Application.objects.create(placement_id=place, student=student, status=Application.Status.COMPLETED)
-            Review.objects.create(
-                application=application, rating=rating, status=status, tasks="Практика",
-                return_reason="Уточните описание" if status == Review.Status.RETURNED else "",
-            )
+            Review.objects.create(application=application, rating=rating, status=status, tasks="Практика",
+                                  return_reason="Уточните описание" if status == Review.Status.RETURNED else "")
         with self.assertNumQueries(1):
             places = self.places()
         self.assertEqual([(p["id"], p["average_rating"], p["review_count"]) for p in places],

@@ -36,6 +36,6 @@ test("тип ответа каталога проверяется, пустой 
   a.throws(()=>catalogPayload("/api/placements/2/",rows),/неполные данные/);
 });
 test("признак справочника важнее флага доступности; только явный отказ закрывает обычную карточку",()=>{
-  a.equal(applicationAvailability({}),"application");a.equal(applicationAvailability({accepts_applications:false}),"closed");
+  a.equal(applicationAvailability({}),"application");a.equal(applicationAvailability({can_apply:false}),"closed");a.equal(applicationAvailability({card_type:"demo",can_apply:true}),"application");a.equal(applicationAvailability({card_type:"vacancy"}),"closed");a.equal(applicationAvailability({accepts_applications:false}),"closed");
   a.equal(applicationAvailability({reference:{kind:"partner"},accepts_applications:true}),"reference");
 });
