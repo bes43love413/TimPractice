@@ -43,3 +43,42 @@ dl{margin:20px 0 0}dl div{padding:9px 0;border-top:1px solid #e1e6df;display:gri
 .curator-filter{grid-template-columns:minmax(0,320px);margin-bottom:18px}
 .decision-actions{display:flex;flex-wrap:wrap;gap:8px}.decision-actions:not(:empty){margin-top:12px}
 .decision-form{border-top:1px solid #d6dfd1;padding-top:14px}.decision-form textarea{display:block;margin-top:6px}
+
+/* Shared interface: quiet, readable surfaces across catalog and workspaces. */
+:root {
+  --tp-forest: #173f32;
+  --tp-forest-dark: #123226;
+  --tp-accent: #d6ed8b;
+  --tp-paper: #f6f7f1;
+  --tp-surface: #fff;
+  --tp-border: #d8e0d4;
+  --tp-text: #1a3028;
+  --tp-muted: #52665a;
+  --tp-radius: 14px;
+  --tp-shadow: 0 5px 24px rgba(27,61,44,.06);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+body {min-width:0}
+header {background:var(--tp-forest);border-bottom:1px solid #264d3e}
+.bar {min-height:68px;height:auto;padding-top:12px;padding-bottom:12px}
+.brand {letter-spacing:-.025em;font-weight:780;white-space:nowrap;flex-shrink:0}
+.brand b {display:grid;place-items:center;width:34px;height:34px;background:var(--tp-accent);color:var(--tp-forest-dark);border-radius:8px;padding:0;line-height:1}
+.student-nav {background:#fff;border-bottom:1px solid var(--tp-border)}
+.student-nav>div {gap:6px;padding-top:9px;padding-bottom:9px;align-items:center}
+.student-nav a {display:inline-flex;align-items:center;border:1px solid transparent;border-radius:8px;padding:8px 13px;color:var(--tp-muted);min-height:40px;line-height:1.25;font-weight:550}
+.student-nav a:hover {background:#f0f3ea;color:var(--tp-forest)}
+.student-nav a[aria-current] {background:#e8f0df;border-color:#d6e5cb;color:var(--tp-forest-dark);font-weight:720}
+.auth>button {min-height:36px;border-radius:8px;transition:background .15s ease,border-color .15s ease}
+.auth>button:hover {background:#245541;border-color:var(--tp-accent)}
+.note {margin-top:24px;border-top:1px solid var(--tp-border);padding-top:18px;padding-bottom:28px;line-height:1.5}
+button:not(:disabled),a,input,select,textarea {touch-action:manipulation}
+@media (max-width:600px) {
+  .bar {gap:8px;min-height:60px}
+  .brand {font-size:1.04rem;gap:7px}
+  .brand b {width:30px;height:30px;font-size:1.17rem}
+  .student-nav>div {gap:3px;padding-top:7px;padding-bottom:7px}
+  .student-nav a {padding:8px 9px;font-size:.81rem;min-height:36px}
+  .auth>button {min-height:36px}
+}
+@media (prefers-reduced-motion: reduce) {*,*::before,*::after {scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
