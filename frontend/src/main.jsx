@@ -63,11 +63,15 @@ function App() {
   const data = result.url===url ? result.data : null;
   let content = <p role="status">Загружаем данные…</p>;
   if (result.url===url && result.error) content = <div role="alert"><p>{result.error}</p><button onClick={()=>reload(v=>v+1)}>Повторить</button></div>;
-  if (place && data) content = <><article className="detail"><span className="tag">{data.format_label}</span>
+  if (place && data) content = <><article className="detail"><span className="tag">{data.reference?.label ?? "Учебное место"}</span>
     <h1>{data.title}</h1><p className="org">{data.organization.name}</p><p>{data.organization.description}</p>
-    <dl>{[["Регион практики", data.organization.district],["Направление",data.direction],["Минимальный курс",data.min_course],
-      ["Навыки",data.skills],["Предлагаемая оплата",pay(data.stipend_rub)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>{!comparePlace && <p><a href={"#compare/"+data.id}>Добавить это место к сравнению →</a></p>}</article>
-    <StudentApplications key={JSON.stringify([session?.user?.username,place])} session={session} placement={data.id}/>
+    {data.reference && <section aria-label="Сведения о практике">
+      <p>{data.reference.summary}</p><p><strong>Справочная карточка. Открытый набор не подтверждён.</strong></p>
+      <ul>{data.reference.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>{' · ' + (s.date ? s.date.split('-').reverse().join('.') : 'дата не указана')}</li>)}</ul>
+    </section>}
+    <dl>{[["Регион практики", data.organization.district],["Направление",data.direction],["Минимальный курс",data.min_course ?? "Не указан"],["Формат",data.format_label || "Не указан"],
+      [data.reference ? "Темы практики" : "Навыки",data.skills || "Не указаны"],["Предлагаемая оплата",pay(data.stipend_rub)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>{!comparePlace && <p><a href={"#compare/"+data.id}>Добавить это место к сравнению →</a></p>}</article>
+    {!data.reference && <StudentApplications key={JSON.stringify([session?.user?.username,place])} session={session} placement={data.id}/>}
     <OrganizationFeedback organizationId={data.organization.id} placementId={data.id}/>
     </>;
   if (!place && Array.isArray(data)) {
@@ -78,9 +82,9 @@ function App() {
       return terms.every(term => fields.some(value => value.includes(term)));
     }) : data;
     content=<><p className="counter" role="status">Найдено мест: {found.length}</p><div className="grid">
-      {found.map(p=><article className="card" key={p.id}><span className="tag">{p.format_label}</span><p className="dir">{p.direction}</p>
+      {found.map(p=><article className="card" key={p.id}><span className="tag">{p.reference?.label ?? "Учебное место"}{p.format_label && " · " + p.format_label}</span><p className="dir">{p.direction}</p>
       <h2><a href={"#place/"+p.id}>{p.title}</a></h2><p>{p.organization.name}</p><p className="district">{p.organization.district}</p>
-      <footer><span>от {p.min_course} курса</span><strong>{pay(p.stipend_rub)}</strong></footer></article>)}</div>
+      <footer><span>{p.min_course == null ? "Курс не указан" : "от " + p.min_course + " курса"}</span><strong>{pay(p.stipend_rub)}</strong></footer></article>)}</div>
       {!found.length && <div className="empty"><h2>Подходящих мест пока нет</h2><p>Попробуйте другой запрос или формат.</p>
       <button onClick={()=>{setFormat("");setQuery("")}}>Сбросить фильтры</button></div>}</>;
   }
@@ -99,7 +103,7 @@ function App() {
     <main>{specialPublic ? null : studentReviews ? <section className="hero"><p className="eyebrow">04 / ЛИЧНЫЙ КАБИНЕТ</p><h1>Отзывы о практике</h1><p>Расскажите о выполненных задачах и условиях после подтверждения практики.</p></section> : curatorReviews ? <section className="hero"><p className="eyebrow">05 / КАБИНЕТ КУРАТОРА</p><h1>Модерация отзывов</h1><p>Проверьте анкеты перед публикацией в каталоге.</p></section> : curatorQueue ? <section className="hero"><p className="eyebrow">03 / КАБИНЕТ КУРАТОРА</p><h1>Очередь заявок</h1>
       <p>Рассмотрите мотивацию студента, согласуйте место или объясните, что нужно исправить.</p></section> : myApplications ? <section className="hero"><p className="eyebrow">02 / ЛИЧНЫЙ КАБИНЕТ</p><h1>Мои заявки</h1>
       <p>Проверяйте решения куратора и дополняйте заявки, которые он вернул на доработку.</p></section> : place ? <a className="back" href={compareOrigin ? "#" + compareOrigin : fromMatch ? "#match" : "#catalog"}>{compareOrigin ? "← К сравнению" : fromMatch ? "← К подбору" : "← Все места практики"}</a> : <><section className="hero"><p className="eyebrow">01 / КАТАЛОГ</p><h1>Где пройти практику?</h1>
-      <p>Посмотрите задачи, требования и условия у учебных организаций.</p><p><a href="#match">Подобрать практику под свои навыки</a> · <a href="#compare">Сравнить места</a></p></section>
+      <p>Сравните учебные места и примеры практики из публикаций университета и предприятий. В справочных карточках есть ссылки на источники.</p><p><a href="#match">Подобрать практику под свои навыки</a> · <a href="#compare">Сравнить места</a></p></section>
       <section className="controls" aria-label="Поиск и фильтры"><label>Поиск по каталогу<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Название, район или навык"/></label>
       <label>Формат практики<select value={format} onChange={e=>setFormat(e.target.value)}>{formats.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></section></>}
     <Activity key={session?.user?.username} mode={matching ? "visible" : "hidden"}>
@@ -108,6 +112,6 @@ function App() {
     {compareOrigin && <div hidden={!comparison}>
       <PlacementComparison key={JSON.stringify([session?.user?.username, compareOrigin])} initialId={initialId}/>
     </div>}
-    {!matching && !comparison && content}</main><div className="note">Учебный прототип. Все организации, места и условия в каталоге вымышлены.</div></>;
+    {!matching && !comparison && content}</main><div className="note">Учебный прототип. Заявки на демонстрационные места остаются внутри TimPractice. Справочные карточки не являются вакансиями.</div></>;
 }
 createRoot(document.getElementById("root")).render(<App/>);

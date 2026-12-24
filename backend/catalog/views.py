@@ -15,10 +15,10 @@ class PlacementList(generics.ListAPIView):
     def get_queryset(self):
         filters = CatalogFilters(data=self.request.query_params)
         filters.is_valid(raise_exception=True)
-        return Placement.objects.select_related("organization").filter(**filters.validated_data)
+        return Placement.objects.select_related("organization", "reference").filter(**filters.validated_data)
 
 
 class PlacementDetail(generics.RetrieveAPIView):
     permission_classes = [AllowAny]
     serializer_class = PlacementSerializer
-    queryset = Placement.objects.select_related("organization")
+    queryset = Placement.objects.select_related("organization", "reference")

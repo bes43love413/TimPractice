@@ -15,12 +15,13 @@ export function remainingOptions(places, selected, index) {
 const missing = value => value === null || value === undefined;
 const text = value => value || "Не указано";
 export const terms = [
+  ["Тип карточки", p => p.reference?.label ?? "Учебное место"],
   ["Организация", p => text(p.organization.name)],
   ["Район", p => text(p.organization.district)],
   ["Направление", p => text(p.direction)],
   ["Минимальный курс", p => missing(p.min_course) ? "Не указан" : String(p.min_course)],
   ["Формат", p => text(p.format_label)],
-  ["Навыки", p => text(p.skills)],
+  ["Навыки и темы практики", p => text(p.skills)],
   ["Предлагаемая оплата в месяц", p => missing(p.stipend_rub) ? "Не указана"
     : p.stipend_rub === 0 ? "Без оплаты (0 ₽)" : numberRu(p.stipend_rub) + " ₽"],
 ];

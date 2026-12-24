@@ -273,6 +273,48 @@ def verify(origin, password):
             browser.close()
 
 
+def verify_partner_catalog(origin):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("TIMPRACTICE_CHROMIUM") or None)
+        try:
+            page = browser.new_page(viewport={"width": 390, "height": 844}, locale="ru-RU")
+            errors = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            page.goto(origin + "/#catalog")
+            expect(page.locator("article.card")).to_have_count(34)
+            search = page.get_by_role("searchbox", name="Поиск по каталогу")
+            search.fill("кормов 1С")
+            card = page.locator("article.card")
+            expect(card).to_have_count(1)
+            expect(card).to_contain_text("ДолговГрупп")
+            card.get_by_role("link").click()
+            info = page.get_by_role("region", name="Сведения о практике")
+            expect(info).to_contain_text("Открытый набор не подтверждён")
+            expect(info.get_by_role("link")).to_have_attribute("href", "https://www.timacad.ru/stati/studenty-timiriazevki-prokhodiat-praktiku-na-predpriiatiiakh-rossii")
+            expect(page.get_by_role("button", name="Подать заявку")).to_have_count(0)
+            details = page.locator("article.detail dl")
+            expect(details).to_contain_text("Не указан")
+            expect(details).to_contain_text("Оплата не указана")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.get_by_role("link", name="Добавить это место к сравнению").click()
+            table = page.get_by_role("table", name="Сравнение выбранных мест практики")
+            expect(table).to_contain_text("ДолговГрупп")
+            expect(table).to_contain_text("Опыт практики")
+            page.get_by_role("link", name="Умный подбор").click()
+            page.locator("#match-course").select_option("1")
+            page.locator("#match-direction").fill("Зоотехния")
+            page.get_by_role("button", name="Подобрать места").click()
+            actual = page.locator(".match-card").filter(has_text="Учёт кормов и оценка рациона")
+            expect(actual).to_contain_text("требования к курсу не указаны")
+            expect(actual.locator(".match-score")).to_contain_text("100%")
+            actual.get_by_role("link").click()
+            expect(info).to_be_visible()
+            assert not errors, errors
+            print("OK: 34 места, поиск по темам, источник в карточке, сравнение и подбор, узкий экран.")
+        finally:
+            browser.close()
+
+
 def run():
     frontend = ROOT / "frontend"
     vite = frontend / "node_modules/vite/bin/vite.js"
@@ -330,6 +372,9 @@ def run():
             else:
                 raise RuntimeError("Учебные серверы не запустились или демоданные недоступны.")
             verify(origin, password)
+            manage("load_partner_catalog")
+            manage("load_partner_catalog")
+            verify_partner_catalog(origin)
         finally:
             for proc in reversed(procs):
                 if proc.poll() is None:

@@ -35,6 +35,11 @@ class SubmissionSerializer(StrictObjectSerializer):
     )
     motivation = StrictText(max_length=1000)
 
+    def validate_placement(self, placement):
+        if hasattr(placement, "reference"):
+            raise serializers.ValidationError("Это справочная карточка. Приём заявок не подтверждён.")
+        return placement
+
 
 class ApplicationSummarySerializer(serializers.ModelSerializer):
     placement_title = serializers.CharField(source="placement.title", read_only=True)

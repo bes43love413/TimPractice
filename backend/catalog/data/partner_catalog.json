@@ -1,0 +1,747 @@
+{
+  "sources": {
+    "fields26": {
+      "label": "Тимирязевка: полевая практика студентов",
+      "date": "2026-07-01",
+      "url": "https://www.timacad.ru/stati/budushchie-agrarii-studenty-timiriazevki-na-praktike-v-poliakh"
+    },
+    "russia26": {
+      "label": "Тимирязевка: практики на предприятиях России",
+      "date": "2026-06-10",
+      "url": "https://www.timacad.ru/stati/studenty-timiriazevki-prokhodiat-praktiku-na-predpriiatiiakh-rossii"
+    },
+    "dolgov26": {
+      "label": "Тимирязевка: практика в «ДолговГрупп»",
+      "date": "2026-06-09",
+      "url": "https://www.timacad.ru/stati/studenty-timiriazevki-osvaivaiut-peredovye-tekhnologii-v-agrokholdinge-dolgovgroup"
+    },
+    "iskra": {
+      "label": "Тимирязевка: работа студента в хозяйстве",
+      "date": "2026-07-06",
+      "url": "https://www.timacad.ru/stati/student-timiriazevki-osvaivaet-tonkosti-agrobiznesa-v-nizhegorodskoi-oblasti"
+    },
+    "rusagro": {
+      "label": "Тимирязевка: летняя практика студентов-экономистов",
+      "date": "2026-08-06",
+      "url": "https://www.timacad.ru/stati/studenty-kafedry-ekonomiki-i-organizatsii-proizvodstva-aktivno-prokhodiat-letniuiu-praktiku"
+    },
+    "malino": {
+      "label": "Тимирязевка: практика студентов-селекционеров",
+      "date": "2026-08-02",
+      "url": "https://www.timacad.ru/stati/studenty-selektsionery-prodolzhaiut-proizvodstvennuiu-praktiku-v-gk-malino-do-kontsa-leta"
+    },
+    "yurko": {
+      "label": "Тимирязевка: практика в КФХ «Юрко И.В.»",
+      "date": "2026-07-27",
+      "url": "https://www.timacad.ru/stati/ot-teorii-k-realnomu-khoziaistvu-studenty-instituta-zootekhnii-i-biologii-uspeshno-zavershili-uchebnuiu-praktiku-v-kfkh-iurko-i-v"
+    },
+    "bunyatino": {
+      "label": "Тимирязевка: будущие инженеры на полях",
+      "date": "2026-06-17",
+      "url": "https://www.timacad.ru/stati/budushchie-inzhenery-na-poliakh-studenty-timiriazevki-prokhodiat-praktiku"
+    },
+    "rost": {
+      "label": "Тимирязевка: практика в тепличных комплексах",
+      "date": "2025-05-14",
+      "url": "https://www.timacad.ru/stati/vyezdnaia-praktika-studentov-v-vysokotekhnologichnykh-teplichnykh-kompleksakh-gruppy-kompanii-rost"
+    },
+    "kalinin": {
+      "label": "Тимирязевка: агрономическая практика в Волгоградской области",
+      "date": "2025-06-28",
+      "url": "https://www.timacad.ru/stati/pogruzhenie-v-mir-bolshogo-zemledeliia-studenty-agronomy-timiriazevki-prokhodiat-praktiku-v-volgogradskoi-oblasti"
+    },
+    "wine": {
+      "label": "Тимирязевка: студенческая практика на винодельне",
+      "date": "2025-05-31",
+      "url": "https://www.timacad.ru/stati/studentov-timiriazevki-priglasili-na-otkrytie-kampusa-dlia-studentov-praktikantov"
+    },
+    "winecorp": {
+      "label": "«Кубань-Вино»: кампус практикантов",
+      "date": "2025-05-28",
+      "url": "https://kuban-vino.ru/novosti/kuban-vino-otkryla-v-tamani-zhilishchnyy-kompleks-dlya-studentov/"
+    },
+    "south": {
+      "label": "«Ариант»: практика в агрофирме «Южная»",
+      "date": "2023-06-22",
+      "url": "https://ariant.ru/ru/news/agrofirma-yuzhnaya-prinyala-na-praktiku-45-studentov"
+    },
+    "south26": {
+      "label": "Агрофирма «Южная»: сезон практики",
+      "date": "2026-07-30",
+      "url": "https://yujnaya.ru/ru/news/65"
+    },
+    "cherk": {
+      "label": "Тимирязевка: встреча с представителями «Черкизово»",
+      "date": "2026-03-25",
+      "url": "https://www.timacad.ru/stati/studenty-top-ii-vstretilis-s-predstaviteliami-kompanii-cherkizovo"
+    },
+    "quality": {
+      "label": "Тимирязевка: подготовка специалистов по качеству",
+      "date": "2022-07-24",
+      "url": "https://www.timacad.ru/stati/v-timiriazevke-gotoviat-samykh-vostrebovannykh-spetsialistov-po-kachestvu"
+    },
+    "qstart": {
+      "label": "Тимирязевка: практика студентов-технологов",
+      "date": "2025-08-07",
+      "url": "https://www.timacad.ru/stati/studenty-tekhnologicheskogo-instituta-timiriazevki-na-peredovoi-pishchevoi-promyshlennosti"
+    },
+    "rshb": {
+      "label": "Проектный институт Тимирязевки: партнёры",
+      "date": null,
+      "url": "https://project-institute.timacad.ru/partners/"
+    },
+    "it": {
+      "label": "Тимирязевка: практика по прикладной информатике",
+      "date": "2023-07-29",
+      "url": "https://www.timacad.ru/stati/informatizatsiia-selskogo-khoziaistva-kak-v-timiriazevke-gotoviat-programmistov"
+    },
+    "rt": {
+      "label": "Ростелеком: программа «Цифровая практика»",
+      "date": null,
+      "url": "https://digital-practice.rt.ru/"
+    },
+    "ef": {
+      "label": "ExactFarming: о платформе цифрового земледелия",
+      "date": null,
+      "url": "https://exactfarming.com/ru/company/about"
+    },
+    "1c": {
+      "label": "РГАУ-МСХА: программа ознакомительной практики (PDF, с. 5)",
+      "date": "2026-03-03",
+      "url": "https://www.timacad.ru/sveden/files/aim/B2.O.01.01_%28U%29_Oznakomitelynaya_praktika_PRB.pdf#page=5"
+    },
+    "ros": {
+      "label": "Тимирязевка: совместная аудитория и приглашение на практику",
+      "date": "2025-01-22",
+      "url": "https://www.timacad.ru/stati/noveishaia-auditoriia-rostselmash-torzhestvenno-otkryta-v-universitete"
+    },
+    "elec": {
+      "label": "Тимирязевка: практическая подготовка энергетиков",
+      "date": "2025-07-10",
+      "url": "https://www.timacad.ru/stati/prakticheskaia-podgotovka-studentov"
+    },
+    "ekf": {
+      "label": "Тимирязевка: день EKF",
+      "date": "2025-10-07",
+      "url": "https://www.timacad.ru/stati/den-ekf-v-rgau-mskha-imeni-k-a-timiriazeva"
+    },
+    "etal": {
+      "label": "Тимирязевка: участники «Первой стажировки»",
+      "date": "2025-08-01",
+      "url": "https://www.timacad.ru/stati/studenty-timiriazevki-proshli-praktiku-v-gruppe-etalon-v-ramkakh-proekta-pervaia-stazhirovka"
+    },
+    "croc": {
+      "label": "КРОК: стажировки компании",
+      "date": null,
+      "url": "https://internship.croc.ru/"
+    },
+    "ekoteh": {
+      "label": "Тимирязевка: подготовка к практике в сервисных центрах",
+      "date": "2022-03-09",
+      "url": "https://www.timacad.ru/stati/podgotovka-k-letnei-proizvodstvennoi-praktike-studentov-instituta-mekhaniki-i-energetiki-imeni-v-p-goriachkina-idet-polnym-khodom"
+    },
+    "ekotehcorp": {
+      "label": "ЭкоНива-Техника: практика и работа",
+      "date": null,
+      "url": "https://ekoniva-tekhnika.com/soiskatelyam"
+    },
+    "banks": {
+      "label": "РГАУ-МСХА: базы практики Института экономики и управления АПК",
+      "date": null,
+      "url": "https://www.timacad.ru/education/instituty/institut-ekonomiki-i-upravleniia-apk/proforientatsionnaia-rabota"
+    },
+    "sber": {
+      "label": "Сбер: программы стажировок",
+      "date": null,
+      "url": "https://student.sber.ru/internship"
+    },
+    "opti": {
+      "label": "ОПТИТЭК: итоги летней практики",
+      "date": "2024-09-30",
+      "url": "https://optitech.ru/press-center/events/optitech-nachala-strategicheskuyu-rabotu-nad-sozdaniem-kadrovogo-rezerva/"
+    },
+    "opticorp": {
+      "label": "ОПТИТЭК: карьера в компании",
+      "date": null,
+      "url": "https://optitech.ru/about/career/"
+    }
+  },
+  "places": [
+    {
+      "key": "ekoniva",
+      "org": "ГК «ЭкоНива»",
+      "region": "с. Защитное, Курская область",
+      "profile": "Селекция и семеноводство",
+      "title": "Работа на семенных посевах",
+      "direction": "Агрономия",
+      "topics": [
+        "соя",
+        "чечевица",
+        "семеноводство"
+      ],
+      "summary": "Практиканты участвовали в посеве сои, осматривали посевы чечевицы и проводили видовые прополки.",
+      "sources": [
+        "fields26"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "august",
+      "org": "Компания «Август»",
+      "region": "Черноголовка, Московская область",
+      "profile": "Защита растений",
+      "title": "Опыты в климатических камерах",
+      "direction": "Защита растений",
+      "topics": [
+        "гербициды",
+        "рапс",
+        "подсолнечник"
+      ],
+      "summary": "В лаборатории студенты сравнивали действие гербицидов на рапс и подсолнечник в контролируемых условиях.",
+      "sources": [
+        "fields26"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "kfh-dolgov",
+      "org": "КФХ ИП Долгов",
+      "region": "Еланский район, Волгоградская область",
+      "profile": "Полевое хозяйство",
+      "title": "Кормопроизводство и полевые культуры",
+      "direction": "Агрономия",
+      "topics": [
+        "заготовка сена",
+        "зернобобовые культуры",
+        "масличные культуры"
+      ],
+      "summary": "В хозяйстве студенты участвовали в заготовке сена и работах с зернобобовыми и масличными культурами.",
+      "sources": [
+        "fields26"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "trio",
+      "org": "ООО «ТРИО МОЛОКО»",
+      "region": "с. Дубовец, Липецкая область",
+      "profile": "Молочный комплекс",
+      "title": "Зоотехническая практика на молочном комплексе",
+      "direction": "Зоотехния",
+      "topics": [
+        "крупный рогатый скот",
+        "уход за телятами"
+      ],
+      "summary": "На молочном комплексе студенты под руководством наставника работали с телятами и взрослыми коровами.",
+      "sources": [
+        "russia26"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "vologda",
+      "org": "Племзавод «Вологодский»",
+      "region": "с. Погорелово, Вологодская область",
+      "profile": "Племенное коневодство",
+      "title": "Уход за лошадьми на племзаводе",
+      "direction": "Зоотехния",
+      "topics": [
+        "коневодство",
+        "кормление животных"
+      ],
+      "summary": "Практика включала содержание и кормление жеребцов и молодняка.",
+      "sources": [
+        "russia26"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "dolgovgroup",
+      "org": "Агрохолдинг «ДолговГрупп»",
+      "region": "Калининградская область",
+      "profile": "Многопрофильный агрохолдинг",
+      "title": "Учёт кормов и оценка рациона",
+      "direction": "Зоотехния",
+      "topics": [
+        "1С",
+        "учёт кормов",
+        "рационы"
+      ],
+      "summary": "На практике студенты вели учёт расхода кормов в 1С и оценивали рационы животных.",
+      "sources": [
+        "russia26"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "dolgovgroup-fields",
+      "org": "Агрохолдинг «ДолговГрупп»",
+      "region": "Калининградская область",
+      "profile": "Многопрофильный агрохолдинг",
+      "title": "Полевые наблюдения и сравнение сортов",
+      "direction": "Защита растений",
+      "topics": [
+        "наблюдения за посевами",
+        "сорта",
+        "полевые исследования"
+      ],
+      "summary": "Студенты наблюдали за состоянием посевов и сравнивали сорта в полевых условиях.",
+      "sources": [
+        "dolgov26"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "iskra",
+      "org": "ООО «Агрофирма „Искра“»",
+      "region": "Нижегородская область",
+      "profile": "Растениеводческое предприятие",
+      "title": "Мониторинг посевов на сортоиспытании",
+      "direction": "Агрономия",
+      "topics": [
+        "мониторинг посевов",
+        "сортоиспытание",
+        "урожайность"
+      ],
+      "summary": "Студент следил за развитием растений на опытных участках и участвовал в оценке урожайности.",
+      "sources": [
+        "iskra"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "rusagro",
+      "org": "ГК «Русагро»",
+      "region": null,
+      "profile": "Агропромышленная группа",
+      "title": "Знакомство с бизнес-процессами в АПК",
+      "direction": "Менеджмент",
+      "topics": [
+        "бизнес-процессы АПК"
+      ],
+      "summary": "Вуз приводит пример практики студентки профиля бизнес-логистики и маркетинга. Конкретный отдел и индивидуальные задания в публикации не указаны.",
+      "sources": [
+        "rusagro"
+      ],
+      "kind": "experience",
+      "format": null
+    },
+    {
+      "key": "malino",
+      "org": "ГК «Малино»",
+      "region": null,
+      "profile": "Картофелеводство",
+      "title": "Работа с семенным картофелем",
+      "direction": "Селекция и семеноводство",
+      "topics": [
+        "мини-клубни",
+        "теплица",
+        "хранение картофеля"
+      ],
+      "summary": "Студенты высаживали мини-клубни, ухаживали за растениями в теплице и знакомились с хранением семенного материала.",
+      "sources": [
+        "malino"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "yurko",
+      "org": "КФХ «Юрко И.В.»",
+      "region": "д. Рождествено, Московская область",
+      "profile": "Молочное хозяйство",
+      "title": "Учёт молочной продуктивности",
+      "direction": "Зоотехния",
+      "topics": [
+        "кормление",
+        "машинное доение",
+        "учёт продуктивности"
+      ],
+      "summary": "Учебная практика охватывала кормление животных, машинное доение и учёт молочной продуктивности.",
+      "sources": [
+        "yurko"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "bunyatino",
+      "org": "АО «Агрофирма Бунятино»",
+      "region": null,
+      "profile": "Овощеводческое предприятие",
+      "title": "Механизация овощеводства",
+      "direction": "Агроинженерия",
+      "topics": [
+        "высадка рассады",
+        "междурядная обработка",
+        "мелиорация"
+      ],
+      "summary": "Практика знакомила будущих инженеров с высадкой рассады, междурядной обработкой и мелиоративными работами.",
+      "sources": [
+        "bunyatino"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "rost",
+      "org": "ГК «РОСТ»",
+      "region": "Рязанская и Московская области",
+      "profile": "Тепличные хозяйства",
+      "title": "Выращивание овощей в защищённом грунте",
+      "direction": "Овощеводство",
+      "topics": [
+        "теплицы",
+        "уход за растениями",
+        "сбор урожая"
+      ],
+      "summary": "Учебная работа проходила в комплексах «Рязанские овощи» и «Луховицкие овощи». Студенты ухаживали за растениями и собирали урожай.",
+      "sources": [
+        "rost"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "kalinin",
+      "org": "АО им. Калинина",
+      "region": "Серафимовичский район, Волгоградская область",
+      "profile": "Растениеводческое предприятие",
+      "title": "Обследование посевов и технологические карты",
+      "direction": "Агрономия",
+      "topics": [
+        "обследование посевов",
+        "технологические карты",
+        "оценка всходов"
+      ],
+      "summary": "На производственной практике студенты обследовали посевы, оценивали всходы и работали с технологическими картами.",
+      "sources": [
+        "kalinin"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "kuban-wine",
+      "org": "«Кубань-Вино»",
+      "region": "Тамань, Краснодарский край",
+      "profile": "Винодельческое предприятие",
+      "title": "Производственная практика в центре энологии",
+      "direction": "Технология пищевых производств",
+      "topics": [
+        "энология",
+        "лабораторный контроль",
+        "подготовка к розливу"
+      ],
+      "summary": "Студенты знакомились с подготовкой виноматериалов к розливу и работой лаборатории. В сообщении предприятия описаны условия размещения практикантов того периода.",
+      "sources": [
+        "wine",
+        "winecorp"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "southern",
+      "org": "Агрофирма «Южная»",
+      "region": "Темрюкский район, Краснодарский край",
+      "profile": "Виноградарское предприятие",
+      "title": "Практика в виноградарской бригаде",
+      "direction": "Агрономия",
+      "topics": [
+        "виноградарство",
+        "организация полевых работ"
+      ],
+      "summary": "Компания сообщала об участии студентов Тимирязевки. Для агрономического профиля описана работа помощником бригадира, а для механизации — с сельхозтехникой. Оплата упоминается в описании прошлой программы, сумма не опубликована.",
+      "sources": [
+        "south",
+        "south26"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "cherkizovo",
+      "org": "Группа «Черкизово»",
+      "region": null,
+      "profile": "Пищевая промышленность",
+      "title": "Практика для студентов ИТ-направлений",
+      "direction": "Информационные системы и технологии",
+      "topics": [
+        "информационные системы"
+      ],
+      "summary": "На встрече со студентами ТОП ИИ представители группы предложили практики и стажировки. Перечень задач, площадка и срок набора в сообщении не указаны.",
+      "sources": [
+        "cherk"
+      ],
+      "kind": "invitation",
+      "format": null
+    },
+    {
+      "key": "miratorg",
+      "org": "Агрохолдинг «Мираторг»",
+      "region": null,
+      "profile": "Пищевая промышленность",
+      "title": "Знакомство с работой отдела качества",
+      "direction": "Управление качеством",
+      "topics": [
+        "качество продукции"
+      ],
+      "summary": "Вуз назвал отделы качества агрохолдинга среди мест практики студентов. Обязанности в конкретном подразделении и условия приёма не раскрыты.",
+      "sources": [
+        "quality"
+      ],
+      "kind": "base",
+      "format": null
+    },
+    {
+      "key": "quality-start",
+      "org": "Quality START",
+      "region": null,
+      "profile": "Качество пищевой продукции",
+      "title": "Электронная прослеживаемость продукции",
+      "direction": "Управление качеством",
+      "topics": [
+        "прослеживаемость продукции",
+        "Quality Check"
+      ],
+      "summary": "Во время практики студент работал с электронными системами прослеживаемости продукции и приложением Quality Check.",
+      "sources": [
+        "qstart"
+      ],
+      "kind": "experience",
+      "format": null
+    },
+    {
+      "key": "rshb",
+      "org": "АО «Россельхозбанк»",
+      "region": null,
+      "profile": "Банковские и цифровые сервисы для АПК",
+      "title": "Проектная работа с сервисами для АПК",
+      "direction": "Цифровые технологии в АПК",
+      "topics": [
+        "анализ данных",
+        "проектная работа",
+        "цифровые сервисы"
+      ],
+      "summary": "Проектный институт указывает банк как партнёра: студенты решают кейсы на данных и сервисах банка с наставниками, защищают решения; практика возможна в профильных подразделениях.",
+      "sources": [
+        "rshb"
+      ],
+      "kind": "base",
+      "format": null
+    },
+    {
+      "key": "rostelekom",
+      "org": "ПАО «Ростелеком»",
+      "region": null,
+      "profile": "Телекоммуникации и ИТ",
+      "title": "Прикладная информатика и цифровая практика",
+      "direction": "Прикладная информатика",
+      "topics": [
+        "цифровые проекты"
+      ],
+      "summary": "Кафедра указывает компанию среди возможных баз практики. У работодателя также есть отдельная дистанционная программа «Цифровая практика»: её условия не распространяются автоматически на все практики вуза.",
+      "sources": [
+        "it",
+        "rt"
+      ],
+      "kind": "base",
+      "format": null
+    },
+    {
+      "key": "exactfarming",
+      "org": "ExactFarming",
+      "region": null,
+      "profile": "Цифровое земледелие",
+      "title": "Информационные системы в земледелии",
+      "direction": "Прикладная информатика",
+      "topics": [
+        "карты полей",
+        "мониторинг посевов",
+        "севооборот"
+      ],
+      "summary": "Кафедра называет ExactFarming возможной базой практики. Карты полей, севооборот и мониторинг посевов описаны как функции платформы, а не как обязательные задания практиканта.",
+      "sources": [
+        "it",
+        "ef"
+      ],
+      "kind": "base",
+      "format": null
+    },
+    {
+      "key": "1c",
+      "org": "ООО «1С»",
+      "region": null,
+      "profile": "Разработка программного обеспечения",
+      "title": "Ознакомительная практика по прикладной информатике",
+      "direction": "Прикладная информатика",
+      "topics": [
+        "анализ данных",
+        "информационные технологии",
+        "работа с источниками"
+      ],
+      "summary": "Университетская программа указывает ООО «1С» среди возможных мест проведения практики. Анализ данных и выбор информационных технологий — задачи учебной программы, а не требования работодателя. Дата источника — дата подписания программы.",
+      "sources": [
+        "1c"
+      ],
+      "kind": "base",
+      "format": null
+    },
+    {
+      "key": "rostselmash",
+      "org": "Ростсельмаш",
+      "region": null,
+      "profile": "Сельскохозяйственное машиностроение",
+      "title": "Производственная практика для агроинженеров",
+      "direction": "Агроинженерия",
+      "topics": [
+        "сельхозтехника",
+        "тракторы"
+      ],
+      "summary": "При открытии совместной аудитории тракторов и автомобилей представители компании пригласили студентов инженерного института на производственную практику. Условия нового набора не приводятся.",
+      "sources": [
+        "ros"
+      ],
+      "kind": "invitation",
+      "format": null
+    },
+    {
+      "key": "ekf",
+      "org": "ООО «Электрорешения»",
+      "region": null,
+      "profile": "Электротехническая продукция, бренд EKF",
+      "title": "Электропривод и автоматика",
+      "direction": "Электроэнергетика и электротехника",
+      "topics": [
+        "электропривод",
+        "автоматика"
+      ],
+      "summary": "Предприятие было одной из площадок учебной практики будущих энергетиков. Позднее на дне компании обсуждались производственная и преддипломная практики.",
+      "sources": [
+        "elec",
+        "ekf"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "etalon",
+      "org": "Группа «Эталон»",
+      "region": "Санкт-Петербург",
+      "profile": "Строительство и проектирование",
+      "title": "Первая стажировка на строительном предприятии",
+      "direction": "Строительство",
+      "topics": [
+        "безопасность на стройплощадке",
+        "модульные блоки",
+        "проектирование"
+      ],
+      "summary": "Участники изучали правила безопасности, посетили производство модульных блоков и познакомились с проектированием объектов.",
+      "sources": [
+        "etal"
+      ],
+      "kind": "experience",
+      "format": "onsite"
+    },
+    {
+      "key": "croc",
+      "org": "КРОК",
+      "region": null,
+      "profile": "Информационные технологии",
+      "title": "Практика по прикладной информатике",
+      "direction": "Прикладная информатика",
+      "topics": [
+        "информационные системы"
+      ],
+      "summary": "Кафедра упоминает КРОК как возможное место практики. Отдельный сайт стажировок описывает направления компании, в том числе анализ данных; задачи и условия зависят от позиции.",
+      "sources": [
+        "it",
+        "croc"
+      ],
+      "kind": "base",
+      "format": null
+    },
+    {
+      "key": "ekoniva-tech",
+      "org": "«ЭкоНиваТехника-Холдинг»",
+      "region": null,
+      "profile": "Сервис сельскохозяйственной техники",
+      "title": "Подготовка в сервисных центрах сельхозтехники",
+      "direction": "Агроинженерия",
+      "topics": [
+        "сервис сельхозтехники",
+        "техническое обслуживание"
+      ],
+      "summary": "Вуз описывает программу подготовки и работы с наставником в сервисных центрах. Компания также публикует сведения для практикантов региональных филиалов.",
+      "sources": [
+        "ekoteh",
+        "ekotehcorp"
+      ],
+      "kind": "base",
+      "format": "onsite"
+    },
+    {
+      "key": "sber",
+      "org": "ПАО Сбербанк",
+      "region": null,
+      "profile": "Банковские услуги",
+      "title": "Практика для студентов экономики и управления АПК",
+      "direction": "Экономика",
+      "topics": [
+        "банковская деятельность"
+      ],
+      "summary": "Банк указан среди баз практики Института экономики и управления АПК. Отдельный сайт Сбера описывает стажировки; наличие мест и условия конкретной команды нужно проверять отдельно.",
+      "sources": [
+        "banks",
+        "sber"
+      ],
+      "kind": "base",
+      "format": null
+    },
+    {
+      "key": "vtb",
+      "org": "Банк ВТБ (ПАО)",
+      "region": null,
+      "profile": "Банковские услуги",
+      "title": "Банковская практика для студентов экономики и управления",
+      "direction": "Экономика",
+      "topics": [
+        "банковская деятельность"
+      ],
+      "summary": "Институт экономики и управления АПК включает банк в перечень баз. Задачи подразделения, сроки и условия отбора на странице не приведены.",
+      "sources": [
+        "banks"
+      ],
+      "kind": "base",
+      "format": null
+    },
+    {
+      "key": "optitech",
+      "org": "ОПТИТЭК",
+      "region": null,
+      "profile": "Сельскохозяйственная техника",
+      "title": "Летняя практика в сельхозмашиностроении",
+      "direction": "Агроинженерия",
+      "topics": [
+        "сервисные инженеры",
+        "учебные материалы"
+      ],
+      "summary": "Студент агроинженерного профиля готовил материалы для обучения сервисных инженеров. По итогам летней программы 2024 года компания сообщила об оплате, но сумму не привела.",
+      "sources": [
+        "opti",
+        "opticorp"
+      ],
+      "kind": "experience",
+      "format": null
+    }
+  ]
+}

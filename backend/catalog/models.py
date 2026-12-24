@@ -21,8 +21,8 @@ class Placement(models.Model):
     organization = models.ForeignKey(Organization, related_name="placements", on_delete=models.PROTECT)
     title = models.CharField("Название места", max_length=160)
     direction = models.CharField("Направление", max_length=120)
-    min_course = models.PositiveSmallIntegerField("Минимальный курс", validators=[MinValueValidator(1), MaxValueValidator(6)])
-    work_format = models.CharField("Формат", max_length=10, choices=Format.choices)
+    min_course = models.PositiveSmallIntegerField("Минимальный курс", null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(6)])
+    work_format = models.CharField("Формат", max_length=10, choices=Format.choices, null=True, blank=True)
     skills = models.TextField("Навыки", help_text="Короткий перечень через запятую.")
     stipend_rub = models.PositiveIntegerField("Предлагаемая оплата в месяц, ₽", null=True, blank=True,
                                              help_text="Пусто: сумма неизвестна; 0: место без оплаты.")
@@ -36,6 +36,20 @@ class Placement(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class PracticeReference(models.Model):
+    """Публичный материал о практике; это не объявление о наборе."""
+    class Kind(models.TextChoices):
+        EXPERIENCE = "experience", "Опыт практики"
+        INVITATION = "invitation", "Архивное приглашение"
+        BASE = "base", "База практики"
+
+    key = models.SlugField(primary_key=True)
+    placement = models.OneToOneField(Placement, related_name="reference", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    summary = models.TextField()
+    sources = models.JSONField()
 
 
 class Application(models.Model):
