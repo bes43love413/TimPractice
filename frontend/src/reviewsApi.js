@@ -1,3 +1,5 @@
+import {apiErrorMessage} from "./apiErrors.js";
+
 const fieldNames = {
   rating: "Оценка", tasks: "Задачи", actual_pay_rub: "Оплата", application: "Заявка",
   reason: "Причина возврата", had_mentor: "Наставник", helped_with_report: "Помощь с отчётом",
@@ -13,11 +15,9 @@ async function json(path, options) {
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const field = data && Object.keys(fieldNames).find(k => data[k]);
-    const msg = typeof data?.detail === "string" ? data.detail
-      : field ? fieldNames[field] + ": " + [].concat(data[field]).join(" ")
-      : res.status === 403 ? "У этой учётной записи нет доступа. Проверьте, под кем вы вошли."
-      : "Запрос не выполнен. Обновите список и попробуйте ещё раз.";
+    const msg = res.status === 403 && data?.code !== "csrf_failed"
+      ? "У этой учётной записи нет доступа. Проверьте, под кем вы вошли."
+      : apiErrorMessage(data, "Запрос не выполнен. Обновите список и попробуйте ещё раз.", fieldNames);
     throw Object.assign(Error(msg), {status: res.status});
   }
   if (data === null) throw Error("Сервер вернул неполный ответ. Обновите список.");

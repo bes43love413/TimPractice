@@ -1,4 +1,5 @@
 import React, {useEffect, useId, useRef, useState} from "react";
+import {apiErrorMessage} from "./apiErrors.js";
 
 const endpoint = "/api/applications/";
 const statuses = {
@@ -13,9 +14,10 @@ async function jsonRequest(path, options = {}) {
   const response = await fetch(path, {credentials:"same-origin", ...options});
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const field = data?.motivation || data?.placement;
-    const message = response.status === 403 ? "Доступ не подтверждён. Обновите страницу и войдите как студент."
-      : data?.detail || (Array.isArray(field) ? field.join(" ") : field) || "Не удалось выполнить запрос. Попробуйте ещё раз.";
+    const message = response.status === 403 && data?.code !== "csrf_failed"
+      ? "Доступ не подтверждён. Обновите страницу и войдите как студент."
+      : apiErrorMessage(data, "Не удалось выполнить запрос. Попробуйте ещё раз.",
+          {motivation: "Интересующие задачи", placement: "Место практики"});
     throw Object.assign(new Error(message), {status: response.status});
   }
   if (data === null) throw new Error("Сервер вернул неполный ответ. Попробуйте ещё раз.");

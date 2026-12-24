@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import './placement-match.css';
+import {apiErrorMessage} from './apiErrors.js';
 
 const initial = {course: '', direction: '', skills: '', work_format: '', min_stipend_rub: ''};
 const labels = {course: 'Курс', direction: 'Направление подготовки', skills: 'Ваши навыки', work_format: 'Формат практики', min_stipend_rub: 'Желаемая оплата'};
@@ -41,12 +42,8 @@ export default function PlacementMatch() {
     try {
       const res = await fetch('/api/placements/match/?' + qs, {signal: request.signal});
       if (!res.ok) {
-        let message = 'Не удалось получить подборку. Попробуйте ещё раз.';
-        if (res.status === 400) {
-          const detail = await res.json();
-          message = Object.entries(detail).map(([key,v]) => `${labels[key] || 'Параметры'}: ${Array.isArray(v) ? v.join(' ') : v}`).join(' ');
-        }
-        throw new Error(message);
+        const detail = await res.json().catch(() => null);
+        throw new Error(apiErrorMessage(detail, 'Не удалось получить подборку. Попробуйте ещё раз.', labels));
       }
       const data = await res.json();
       if (current.current === request) setResponse(data);
