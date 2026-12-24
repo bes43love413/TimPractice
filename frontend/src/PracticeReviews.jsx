@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import {blanks, numberRu, questions, reviewPayload, statuses, validId} from "./reviewFields.js";
+import {paymentInsight, publicRows, questionInsight, ratingDistribution, ratingScale, rowsWithRating} from "./reviewInsights.js";
 import {list, object, post} from "./reviewsApi.js";
 import "./practice-reviews.css";
 
@@ -49,7 +50,7 @@ function Summary({row}) {
   return <><p className="rv-score">Оценка: {row.rating} из 5</p>
     <p className="user-text">{row.tasks}</p>
     <dl className="rv-details">
-      <div><dt>Оплата в месяц</dt><dd>{row.actual_pay_rub == null ? "Не указана" : numberRu(row.actual_pay_rub) + " ₽"}</dd></div>
+      <div><dt>Оплата в месяц</dt><dd>{row.actual_pay_rub == null ? "Не указана" : row.actual_pay_rub === 0 ? "0 ₽ · без оплаты" : numberRu(row.actual_pay_rub) + " ₽"}</dd></div>
       {questions.map(([key, title]) => <div key={key}><dt>{title}</dt><dd>{row[key] == null ? "Нет ответа" : row[key] ? "Да" : "Нет"}</dd></div>)}
     </dl></>;
 }
@@ -155,25 +156,67 @@ export function CuratorReviews({session}) {
   return session?.authenticated && session.user?.role === "curator" ? <CuratorBoard key={session.user.username}/> : null;
 }
 
+function RatingOverview({stats, rows}) {
+  const pay = paymentInsight(stats.average_pay_rub, stats.pay_answer_count);
+  return <div className="rv-overview">
+    <div className="rv-average"><p>Средняя оценка</p>
+      <strong>{stats.average_rating == null ? "Нет данных" : numberRu(stats.average_rating)}{stats.average_rating != null && <small> / 5</small>}</strong>
+      <p>По опубликованным отзывам</p></div>
+    <div className="rv-distribution"><h3>Как распределились оценки</h3>
+      <ul>{ratingDistribution(rows).map(({rating, count, share}) => <li key={rating}
+        aria-label={"Оценка " + rating + " из 5, отзывов: " + count}>
+        <span aria-hidden="true">{rating} <span className="rv-star">★</span></span>
+        <span className="rv-track" aria-hidden="true"><i style={{width: share + "%"}}/></span>
+        <span aria-hidden="true">{count}</span></li>)}</ul></div>
+    <div className="rv-pay"><p>Средняя оплата в месяц</p><strong>{pay.value}</strong><p>{pay.note}</p></div>
+  </div>;
+}
+
+function QuestionsOverview({stats}) {
+  return <section className="rv-answers" aria-label="Ответы на вопросы анкеты">
+    <h3>Что отметили студенты</h3>
+    <p className="rv-note">Процент показывает долю ответов «да» на каждый вопрос. Если студент его пропустил, его не учитываем именно здесь.</p>
+    <dl>{questions.map(([key, title]) => {
+      const item = questionInsight(stats[key]);
+      return <div key={key} className="rv-answer"><dt>{title}</dt><dd>
+        <strong>{item.value}</strong><small>{item.note}</small>
+        {item.percent !== null && <span className="rv-track" aria-hidden="true"><i style={{width: item.percent + "%"}}/></span>}
+      </dd></div>;
+    })}</dl>
+  </section>;
+}
+
+function PublicTexts({rows}) {
+  const [rating, setRating] = useState("");
+  const displayed = rowsWithRating(rows, rating);
+  return <section className="rv-texts" aria-label="Опубликованные тексты отзывов">
+    <div className="rv-heading"><h3>Что делали на практике</h3>
+      <label className="rv-rating-filter">Оценка в отзыве
+        <select value={rating} onChange={event => setRating(event.target.value)}><option value="">Все оценки</option>
+          {ratingScale.map(n => <option key={n} value={n}>{n} из 5</option>)}</select></label></div>
+    <p className="rv-note" aria-live="polite">{rating ? "Отзывов с выбранной оценкой: " + displayed.length + ". Сводка выше учитывает все опубликованные отзывы." : "Тексты опубликованы без имён студентов."}</p>
+    {displayed.length ? displayed.map((row, i) => <article key={i} className="rv-public-row">
+      <p className="rv-score"><span aria-hidden="true">★ </span>Оценка: {row.rating} из 5</p>
+      <p className="user-text">{row.tasks}</p></article>) :
+      <p className="rv-no-match">Нет отзывов с такой оценкой. <button type="button" onClick={() => setRating("")}>Показать все отзывы</button></p>}
+  </section>;
+}
+
 function PublicFeedback({base, scopeTitle}) {
   const load = useCallback(async signal => {
-    const [stats, reviews] = await Promise.all([object(base + "stats/", signal), list(base + "reviews/", signal)]);
-    return {stats, reviews};
+    const [stats, raw] = await Promise.all([object(base + "stats/", signal), list(base + "reviews/", signal)]);
+    return {stats, reviews: publicRows(raw)};
   }, [base]);
   const resource = useLoad(load);
   if (!resource.data) return <LoadState resource={resource}/>;
   const {stats, reviews} = resource.data;
-  if (!stats.review_count && !reviews.length) return <p>По выбранному разделу ещё нет опубликованных отзывов.</p>;
+  if (!stats.review_count && !reviews.length) return <div className="rv-empty" role="status"><h3>Здесь пока нет опубликованных отзывов</h3>
+    <p>Когда куратор проверит первый отзыв, здесь появятся опыт студентов и статистика. Отсутствие оценок не означает низкий балл.</p></div>;
   return <>
     <p className="rv-count">{scopeTitle} · Опубликовано отзывов: <b>{stats.review_count}</b></p>
-    <dl className="rv-metrics"><div><dt>Средняя оценка</dt><dd>{stats.average_rating == null ? "Нет данных" : numberRu(stats.average_rating) + " / 5"}</dd></div>
-      <div><dt>Средняя оплата в месяц</dt><dd>{stats.average_pay_rub == null ? "Нет данных" : numberRu(stats.average_pay_rub) + " ₽"}
-        <small>Ответов об оплате: {stats.pay_answer_count}</small></dd></div>
-      {questions.map(([k,label]) => { const metric = stats[k]; return <div key={k}><dt>{label}</dt>
-        <dd>{metric?.percent == null ? "Нет данных" : numberRu(metric.percent) + " %"}
-          <small>{metric?.answered ? "Ответили «да»: " + metric.yes + " из " + metric.answered : "Пока нет ответов"}</small></dd></div>; })}
-    </dl><h3>Что делали на практике</h3>{reviews.map((row,i) => <article key={i} className="rv-public-row">
-      <p className="rv-score">Оценка: {row.rating} из 5</p><p className="user-text">{row.tasks}</p></article>)}
+    <RatingOverview stats={stats} rows={reviews}/>
+    <QuestionsOverview stats={stats}/>
+    <PublicTexts rows={reviews}/>
   </>;
 }
 function PublicBoard({organizationId, placementId}) {
