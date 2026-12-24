@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from "react";
+import React, {Activity, useEffect, useState} from "react";
 import {createRoot} from "react-dom/client";
 import AuthPanel from "./AuthPanel.jsx";
 import StudentApplications from "./StudentApplications.jsx";
@@ -19,8 +19,8 @@ function getRoute() {
   if (window.location.hash === "#compare") return "compare";
   const compare = window.location.hash.match(/^#compare\/(\d+)$/);
   if (compare) return "compare/" + compare[1];
-  const match = window.location.hash.match(/^#place\/(\d+)$/);
-  return match ? match[1] : null;
+  const detail = window.location.hash.match(/^#(match\/)?place\/(\d+)$/);
+  return detail ? (detail[1] ? "match/place/" + detail[2] : detail[2]) : null;
 }
 function App() {
   const [route, setRoute] = useState(getRoute);
@@ -32,7 +32,8 @@ function App() {
   const comparison = route === "compare" || route?.startsWith("compare/");
   const matching = route === "match";
   const specialPublic = comparison || matching;
-  const place = isWorkspace || specialPublic ? null : route;
+  const fromMatch = route?.startsWith("match/place/");
+  const place = isWorkspace || specialPublic ? null : fromMatch ? route.slice("match/place/".length) : route;
   const [session, setSession] = useState(null);
   const student = session?.user?.role === "student";
   const curator = session?.user?.role === "curator";
@@ -83,21 +84,23 @@ function App() {
   if (studentReviews) content = student ? <StudentReviews session={session}/> : <p role="status">Войдите как студент, чтобы увидеть свои отзывы.</p>;
   if (curatorReviews) content = curator ? <CuratorReviews session={session}/> : <p role="status">Войдите как куратор для проверки отзывов.</p>;
   if (comparison) content = <PlacementComparison key={route} initialId={route.includes("/") ? Number(route.split("/")[1]) : undefined}/>;
-  if (matching) content = <PlacementMatch/>;
   return <><header><div className="bar"><a className="brand" href="#catalog"><b>Т</b> TimPractice</a><AuthPanel session={session} setSession={setSession}/></div></header>
     {<nav aria-label="Разделы TimPractice" className="student-nav"><div>
-      <a href="#catalog" aria-current={!isWorkspace && !specialPublic ? "page" : undefined}>Каталог практики</a>
-      <a href="#match" aria-current={matching ? "page" : undefined}>Умный подбор</a>
+      <a href="#catalog" aria-current={!isWorkspace && !specialPublic && !fromMatch ? "page" : undefined}>Каталог практики</a>
+      <a href="#match" aria-current={matching || fromMatch ? "page" : undefined}>Умный подбор</a>
       <a href="#compare" aria-current={comparison ? "page" : undefined}>Сравнение</a>
       {student && <><a href="#applications" aria-current={myApplications ? "page" : undefined}>Мои заявки</a><a href="#reviews" aria-current={studentReviews ? "page" : undefined}>Мои отзывы</a></>}
       {curator && <><a href="#curator/applications" aria-current={curatorQueue ? "page" : undefined}>Очередь заявок</a><a href="#curator/reviews" aria-current={curatorReviews ? "page" : undefined}>Модерация отзывов</a></>}
     </div></nav>}
     <main>{specialPublic ? null : studentReviews ? <section className="hero"><p className="eyebrow">04 / ЛИЧНЫЙ КАБИНЕТ</p><h1>Отзывы о практике</h1><p>Расскажите о выполненных задачах и условиях после подтверждения практики.</p></section> : curatorReviews ? <section className="hero"><p className="eyebrow">05 / КАБИНЕТ КУРАТОРА</p><h1>Модерация отзывов</h1><p>Проверьте анкеты перед публикацией в каталоге.</p></section> : curatorQueue ? <section className="hero"><p className="eyebrow">03 / КАБИНЕТ КУРАТОРА</p><h1>Очередь заявок</h1>
       <p>Рассмотрите мотивацию студента, согласуйте место или объясните, что нужно исправить.</p></section> : myApplications ? <section className="hero"><p className="eyebrow">02 / ЛИЧНЫЙ КАБИНЕТ</p><h1>Мои заявки</h1>
-      <p>Проверяйте решения куратора и дополняйте заявки, которые он вернул на доработку.</p></section> : place ? <a className="back" href="#catalog">← Все места практики</a> : <><section className="hero"><p className="eyebrow">01 / КАТАЛОГ</p><h1>Где пройти практику?</h1>
+      <p>Проверяйте решения куратора и дополняйте заявки, которые он вернул на доработку.</p></section> : place ? <a className="back" href={fromMatch ? "#match" : "#catalog"}>{fromMatch ? "← К подбору" : "← Все места практики"}</a> : <><section className="hero"><p className="eyebrow">01 / КАТАЛОГ</p><h1>Где пройти практику?</h1>
       <p>Посмотрите задачи, требования и условия у учебных организаций.</p><p><a href="#match">Подобрать практику под свои навыки</a> · <a href="#compare">Сравнить места</a></p></section>
       <section className="controls" aria-label="Поиск и фильтры"><label>Поиск по каталогу<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Название, район или навык"/></label>
       <label>Формат практики<select value={format} onChange={e=>setFormat(e.target.value)}>{formats.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></section></>}
-    {content}</main><div className="note">Учебный прототип. Все организации, места и условия в каталоге вымышлены.</div></>;
+    <Activity key={session?.user?.username} mode={matching ? "visible" : "hidden"}>
+      <PlacementMatch/>
+    </Activity>
+    {!matching && content}</main><div className="note">Учебный прототип. Все организации, места и условия в каталоге вымышлены.</div></>;
 }
 createRoot(document.getElementById("root")).render(<App/>);

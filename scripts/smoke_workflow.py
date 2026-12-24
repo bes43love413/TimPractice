@@ -33,6 +33,43 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_match_return(page, origin):
+    page.goto(origin + "/#match")
+    values = {"course": "3", "direction": "Прикладная информатика", "skills": "SQL, таблицы",
+              "work_format": "hybrid", "min_stipend_rub": "0"}
+    for field, value in values.items():
+        control = page.locator("#match-" + field)
+        if field in ("course", "work_format"):
+            control.select_option(value)
+        else:
+            control.fill(value)
+    requests = []
+    def record(request):
+        if "/api/placements/match/" in request.url:
+            requests.append(request.url)
+    page.on("request", record)
+    try:
+        page.get_by_role("button", name="Подобрать места").click()
+        cards = page.locator(".match-card")
+        expect(cards).to_have_count(3)
+        titles = cards.locator("h3").all_text_contents()
+        scores = cards.locator(".match-score").all_text_contents()
+        for index, browser_back in ((0, True), (1, False)):
+            cards.nth(index).get_by_role("link").click()
+            expect(page.get_by_role("heading", level=1)).to_have_text(titles[index])
+            if browser_back:
+                page.go_back()
+            else:
+                page.get_by_role("link", name="К подбору").click()
+            for field, value in values.items():
+                expect(page.locator("#match-" + field)).to_have_value(value)
+            expect(cards.locator("h3")).to_have_text(titles)
+            expect(cards.locator(".match-score")).to_have_text(scores)
+        assert len(requests) == 1, "Возврат к подбору не должен повторять запрос"
+    finally:
+        page.remove_listener("request", record)
+
+
 def verify(origin, password):
     def btn(page, name):
         return page.get_by_role("button", name=name, exact=True)
@@ -54,14 +91,19 @@ def verify(origin, password):
             errors = []
             for page in (student, curator, guest):
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
+            check_match_return(student, origin)
             student.goto(origin + "/#reviews")
             expect(student.get_by_text("Войдите как студент, чтобы увидеть свои отзывы.")).to_be_visible()
             login(student, "demo_student")
             expect(student.get_by_role("heading", name="Мои отзывы")).to_be_visible()
+            student.get_by_role("link", name="Умный подбор").click()
+            expect(student.locator("#match-course")).to_have_value("")
+            expect(student.locator(".match-card")).to_have_count(0)
             curator.goto(origin + "/#curator/applications")
             login(curator, "demo_curator")
             expect(curator.get_by_text("Заявок с таким статусом пока нет")).to_be_visible()
             guest.goto(origin + "/#place/1")
+            expect(guest.get_by_role("link", name="Все места практики")).to_have_attribute("href", "#catalog")
 
             student.get_by_role("link", name="Каталог практики").click()
             student.get_by_role("link", name="Ассистент в агрохимической лаборатории").click()
