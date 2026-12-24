@@ -6,6 +6,7 @@ Set TIMPRACTICE_TEST_STUDENT_PASSWORD and TIMPRACTICE_TEST_CURATOR_PASSWORD
 to test session UI against locally provisioned demo accounts.
 """
 import os
+import re
 from playwright.sync_api import sync_playwright, expect
 
 origin = os.getenv("TIMPRACTICE_ORIGIN", "http://127.0.0.1:5173").rstrip("/")
@@ -38,10 +39,11 @@ with sync_playwright() as pw:
         page.goto(origin + "/#place/9999")
         expect(page.get_by_role("alert")).to_contain_text("Такое место не найдено.")
         page.goto(origin + "/#catalog")
-        page.route("**/api/placements/", lambda route: route.abort())
+        catalog_requests = re.compile(r"/api/placements/(?:\?.*)?$")
+        page.route(catalog_requests, lambda route: route.abort())
         page.reload()
         expect(page.get_by_role("alert")).to_contain_text("Сервер не отвечает.")
-        page.unroute("**/api/placements/")
+        page.unroute(catalog_requests)
         page.get_by_role("button", name="Повторить").click()
         expect(page.get_by_text("Найдено мест: 3")).to_be_visible()
         print("OK: каталог → поиск и фильтр → карточка → назад; пустая выдача, 404, ошибка сети, повтор, мобильная ширина.")

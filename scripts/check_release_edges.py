@@ -161,14 +161,15 @@ def missing_favorite(run):
             reply = route.fetch()
             assert reply.ok
             route.fulfill(response=reply, json=[item for item in reply.json() if item["id"] != 1])
-        page.route(LIST, without_one)
+        unpaged = re.compile(r"/api/placements/$")
+        page.route(unpaged, without_one)
         run.goto(page, "favorites")
         # Catalog and Favorites can share a cached GET; force a new server read.
         page.reload()
         expect(page.get_by_role("heading", name="Недоступные места")).to_be_visible()
         btn(page, "Убрать место №1").click()
         expect(page.get_by_role("heading", name="Пока нет сохранённых мест")).to_be_visible()
-        page.unroute(LIST, without_one)
+        page.unroute(unpaged, without_one)
         page.reload()
         expect(page.get_by_role("heading", name="Пока нет сохранённых мест")).to_be_visible()
     return "Сохранённое место исчезло в ответе каталога: явное сообщение, удаление и пустой список после перезагрузки."
