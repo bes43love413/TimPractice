@@ -1,6 +1,7 @@
-"""Подбор по открытым условиям места практики. Профиль студента не сохраняется."""
+"""Объяснимый подбор по открытым условиям места и предпочтениям студента."""
+import re
 from fractions import Fraction
-from unicodedata import normalize
+from django.core.exceptions import ValidationError as DjangoValidationError
 
 from django.db.models import Q
 from rest_framework import serializers
@@ -9,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Placement
+from .preferences import canonical, normalize_labels
 from .serializers import PlacementSerializer
 
 
@@ -18,11 +20,8 @@ CRITERIA = {
     'skills': ('Навыки', 30),
     'work_format': ('Формат', 20),
     'min_stipend_rub': ('Оплата', 10),
+    'interests': ('Интересы', 20),
 }
-
-
-def canonical(text):
-    return ' '.join(normalize('NFC', text).casefold().split())
 
 
 def skill_names(parts):
@@ -35,6 +34,7 @@ class Preferences(serializers.Serializer):
                                    error_messages={'invalid': 'Укажите курс целым числом от 1 до 6.'})
     direction = serializers.CharField(max_length=120, required=False)
     skills = serializers.CharField(max_length=500, required=False)
+    interests = serializers.CharField(max_length=500, required=False)
     work_format = serializers.ChoiceField(choices=Placement.Format.choices, required=False)
     min_stipend_rub = serializers.RegexField(r'\A[0-9]{1,10}\Z', required=False, trim_whitespace=False,
         error_messages={'invalid': 'Укажите целую сумму в рублях от 0 до 2147483647.'})
@@ -49,10 +49,16 @@ class Preferences(serializers.Serializer):
         return amount
 
     def validate_skills(self, value):
-        parts = [s.strip() for s in value.split(',')]
-        if len(parts) > 20 or any(not s or len(s) > 80 for s in parts):
-            raise serializers.ValidationError('Укажите от 1 до 20 непустых навыков через запятую, до 80 символов каждый.')
-        return set(skill_names(parts))
+        try:
+            return normalize_labels(value.split(','))
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages) from exc
+
+    def validate_interests(self, value):
+        try:
+            return normalize_labels(value.split(','))
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages) from exc
 
     def to_internal_value(self, data):
         errors = {}
@@ -73,14 +79,36 @@ def assess(key, pref, place):
         wanted = skill_names(place.skills.split(','))
         if not wanted:
             return 'unknown', 0, 'У места не указаны требования к навыкам.'
-        found = [label for token, label in wanted.items() if token in pref]
+        provided = {canonical(item) for item in pref}
+        found = [label for token, label in wanted.items() if token in provided]
+        missing = [label for token, label in wanted.items() if token not in provided]
         portion = Fraction(len(found), len(wanted))
         status = 'matched' if portion == 1 else 'partial' if portion else 'unmatched'
         caption = 'Совпало тем из источника' if getattr(place, 'reference', None) else 'Совпало навыков'
         detail = f'{caption}: {len(found)} из {len(wanted)}.'
         if found:
-            detail += ' Подтверждены анкетой: ' + ', '.join(found) + '.'
+            detail += ' Совпали: ' + ', '.join(found) + '.'
+        if missing:
+            detail += ' Не совпали: ' + ', '.join(missing) + '.'
         return status, portion, detail
+    if key == 'interests':
+        wanted = skill_names(pref)
+        reference = getattr(place, 'reference', None)
+        specific = [place.direction, place.skills, place.requirements,
+                    reference.summary if reference else '']
+        fields = [canonical(value) for value in [place.title, *specific] if value and canonical(value)]
+        found = [label for token, label in wanted.items()
+                 if any(re.search(r'(?<!\w)' + re.escape(token) + r'(?!\w)', value) for value in fields)]
+        if not found and not any(value and canonical(value) for value in specific):
+            return 'unknown', 0, 'У места нет подробных тем и условий для сопоставления интересов.'
+        missing = [label for label in wanted.values() if label not in found]
+        portion = Fraction(len(found), len(wanted))
+        detail = f'Совпало интересов: {len(found)} из {len(wanted)}.'
+        if found:
+            detail += ' Совпали: ' + ', '.join(found) + '.'
+        if missing:
+            detail += ' Не найдены среди описанных тем: ' + ', '.join(missing) + '.'
+        return ('matched' if portion == 1 else 'partial' if portion else 'unmatched'), portion, detail
     if key == 'min_stipend_rub':
         if place.stipend_rub is None:
             return 'unknown', 0, 'Организация не указала сумму оплаты.'
@@ -113,6 +141,26 @@ def match(place, prefs):
     return {'placement': PlacementSerializer(place).data, 'score_percent': percent, 'criteria': reasons}
 
 
+def match_catalog(prefs):
+    course = prefs['course']
+    eligible = Placement.objects.public().select_related('organization', 'reference').filter(
+        Q(min_course__lte=course) | Q(min_course__isnull=True, reference__isnull=False))
+    available, references = [], []
+    for place in eligible:
+        if place.card_type == "reference":
+            # Historical references remain visible, never become available placements.
+            references.append(match(place, prefs))
+        elif place.can_apply:
+            available.append(match(place, prefs))
+        # Unconfirmed, expired, closed and unknown non-reference places are not recommendations.
+    for group in (available, references):
+        group.sort(key=lambda result: (-(result['score_percent'] or 0), result['placement']['id']))
+    results = available + references
+    return {'eligible_count': len(results),
+            'excluded_by_course': Placement.objects.public().filter(min_course__gt=course).count(),
+            'results': results}
+
+
 class PlacementMatches(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
@@ -120,12 +168,4 @@ class PlacementMatches(APIView):
     def get(self, request):
         prefs = Preferences(data=request.query_params)
         prefs.is_valid(raise_exception=True)
-        data = prefs.validated_data
-        course = data['course']
-        eligible = Placement.objects.public().select_related('organization', 'reference').filter(
-            Q(min_course__lte=course) | Q(min_course__isnull=True, reference__isnull=False))
-        results = [match(place, data) for place in eligible]
-        results.sort(key=lambda result: (-(result['score_percent'] or 0), result['placement']['id']))
-        return Response({'eligible_count': len(results),
-                         'excluded_by_course': Placement.objects.public().filter(min_course__gt=course).count(),
-                         'results': results}, headers={'Cache-Control': 'no-store'})
+        return Response(match_catalog(prefs.validated_data), headers={'Cache-Control': 'no-store'})

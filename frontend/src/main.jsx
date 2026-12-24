@@ -56,7 +56,7 @@ function App() {
   const [filters,setFilters]=useCatalogFilters();
   const [authOpen,setAuthOpen]=useState(false);
   const returnToApplication=useRef(false);
-  const favorites=useFavorites();
+  const favorites=useFavorites(session);
   const [,compareOrigin,initialId,comparePlace]=route.match(comparisonRoute) ?? [];
   const [,detailOrigin,ordinaryPlace]=route.match(detailRoute) ?? [];
   const place=comparePlace ?? ordinaryPlace;
@@ -95,7 +95,7 @@ function App() {
       <GuestApplication onLogin={()=>openLogin(true)} onRegister={()=>openRegistration(true)}/> :
       <StudentApplications key={JSON.stringify([session?.user?.username,place])} session={session} placement={data.id}/>}</div>}
     feedback={<OrganizationFeedback key={data.id} organizationId={data.organization.id} placementId={data.id}/>}/>;
-  else if (isSaved && Array.isArray(data)) content=<FavoritesPage data={data} favorites={favorites}/>;
+  else if (isSaved && Array.isArray(data)) content=<FavoritesPage key={favorites.scope} data={data} favorites={favorites}/>;
   else if (route==="catalog" && data) content=<CatalogResults data={data} filters={filters} setFilters={setFilters} favorites={favorites}/>;
   else if (route==="applications") content=<StudentApplications key={JSON.stringify([session?.user?.username,route])} session={session}/>;
   else if (route==="curator/applications") content=<CuratorApplications key={session?.user?.username} session={session}/>;
@@ -109,10 +109,13 @@ function App() {
       {route==="catalog" && <><CatalogHero/><CatalogFilters filters={filters} setFilters={setFilters}/></>}
       {place && <a className="back" href={back[0]}>{back[1]}</a>}
       {isWorkspace && <section className="hero"><p className="eyebrow">{area[0]}</p><h1>{area[1]}</h1><p>{area[2]}</p></section>}
-      <Activity key={"match:"+(session?.user?.username??"")} mode={matching?"visible":"hidden"}><PlacementMatch/></Activity>
+      <Activity key={"match:"+(session?.user?.role??"guest")+":"+(session?.user?.username??"")} mode={matching?"visible":"hidden"}>
+        <PlacementMatch studentUsername={student?session.user.username:null} guestMode={Boolean(session&&!session.authenticated)}/></Activity>
       {compareOrigin && <div hidden={!comparison}><PlacementComparison key={JSON.stringify([session?.user?.username,compareOrigin])} initialId={initialId} scope={session?.user?.username ? "account:"+session.user.username : "guest"}/></div>}
       {content}
-      {!isSaved && !favorites.persistent && favorites.ids.length>0 && <p className="cat-storage-note" role="status">Избранное доступно до закрытия страницы: браузер не разрешил постоянное сохранение.</p>}
+      {favorites.mode==="student" && favorites.error && <div className="cat-status" role="alert">
+        <p>{favorites.error}</p><button type="button" onClick={favorites.retry}>Обновить избранное</button></div>}
+      {!isSaved && favorites.mode==="guest" && !favorites.persistent && favorites.ids.length>0 && <p className="cat-storage-note" role="status">Избранное доступно до закрытия страницы: браузер не разрешил постоянное сохранение.</p>}
     </main><footer className="site-footer"><div className="footer-inner">
       <div><a className="footer-brand" href="#home">TimPractice <span>·</span></a><p>Сервис выбора и сопровождения учебной практики.</p></div>
       <nav aria-label="Ссылки в подвале"><a href="#catalog">Каталог</a><a href="#match">Подбор</a><a href="#favorites">Ваш список</a></nav>
