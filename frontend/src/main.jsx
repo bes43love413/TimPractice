@@ -102,7 +102,7 @@ function App() {
       {place && <a className="back" href={back[0]}>{back[1]}</a>}
       {isWorkspace && <section className="hero"><p className="eyebrow">{area[0]}</p><h1>{area[1]}</h1><p>{area[2]}</p></section>}
       <Activity key={session?.user?.username} mode={matching?"visible":"hidden"}><PlacementMatch/></Activity>
-      {compareOrigin && <div hidden={!comparison}><PlacementComparison key={JSON.stringify([session?.user?.username,compareOrigin])} initialId={initialId}/></div>}
+      {compareOrigin && <div hidden={!comparison}><PlacementComparison key={JSON.stringify([session?.user?.username,compareOrigin])} initialId={initialId} scope={session?.user?.username ? "account:"+session.user.username : "guest"}/></div>}
       {content}
       {!isSaved && !favorites.persistent && favorites.ids.length>0 && <p className="cat-storage-note" role="status">Избранное доступно до закрытия страницы: браузер не разрешил постоянное сохранение.</p>}
     </main><div className="note">Учебный прототип. Демонстрационные организации, места и условия вымышлены. Заявки остаются внутри TimPractice. Справочные карточки не подтверждают набор.</div>

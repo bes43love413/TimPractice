@@ -1,6 +1,7 @@
-import React, {useId, useState} from "react";
+import React, {useEffect, useId, useState} from "react";
 import {compareHash, courseLabel, emptyFilters, money, ratingLabel, sourceUrl, toggleId} from "./catalogState.js";
 
+import {catalogSelection, getIds, markVisited, putIds, readEntry, writeEntry} from "./selectionTools.js";
 import {applicationAvailability, catalogPage, facetOptions, facetValue} from "./catalogExperience.js";
 
 const formats = [["","Все форматы"],["onsite","На площадке"],["hybrid","Гибридный"],["remote","Удалённый"]];
@@ -106,14 +107,33 @@ function PlacementCard({place, favorites, fromSaved=false, comparison}) {
 }
 export function CatalogResults({data, filters, setFilters, favorites}) {
   const result = catalogPage(data,filters);
+  // Keep the basket across filter changes: hidden items are not deleted selections.
+  const [picked,setPicked] = useState(()=>getIds("catalog-pick").slice(0,3));
+  useEffect(()=>{
+    // Only the unfiltered server response can prove that a saved public ID is stale.
+    if(filters.format || filters.course || filters.payment) return;
+    const valid=catalogSelection(picked,data);
+    if(valid.length!==picked.length){putIds("catalog-pick",valid);setPicked(valid);}
+  },[data,filters.format,filters.course,filters.payment,picked]);
+  function choose(id) {
+    const next=toggleId(picked,id).slice(0,3);putIds("catalog-pick",next);setPicked(next);
+  }
+  const compareLink=compareHash(picked);
   const fields = Object.entries(facetLabels).map(([key,label])=>({key,label,values:facetOptions(data,key,filters[key])})).filter(f=>f.values.length>0);
   const setField = (key,value) => setFilters(prev=>({...prev,[key]:value}));
   return <>{fields.length>0 && <div className="cat-extra" role="group" aria-label="Расположение и направление">{fields.map(({key,label,values})=>
     <SelectField key={key} label={label} value={filters[key]} options={[["","Все варианты"],...values.map(v=>[v,v])]} onChange={v=>setField(key,v)}/>)}</div>}
     <div className="cat-result-bar"><p role="status" aria-atomic="true">Найдено мест: {result.total}{result.pages>1 && <small> · Показаны {result.start}–{result.end}</small>}</p>
     <SelectField label="Порядок" value={filters.sort} options={order} onChange={sort=>setField("sort",sort)}/></div>
-    {result.total ? <div className="cat-grid">{result.items.map(place=><PlacementCard key={place.id} place={place} favorites={favorites}/>)}</div> :
+    {result.total ? <div className="cat-grid">{result.items.map(place=><PlacementCard key={place.id} place={place} favorites={favorites} comparison={{
+      checked:picked.includes(place.id),disabled:picked.length>=3&&!picked.includes(place.id),onChange:()=>choose(place.id),
+    }}/>)}</div> :
       <section className="cat-empty"><Icon name="search" size={25}/><h2>Подходящих мест пока нет</h2><p>Попробуйте убрать одно из условий или сократить запрос. Кнопка сброса вернёт все места.</p></section>}
+    {picked.length>0 && <aside className="cat-picked" aria-label="Выбрано для сравнения"><div><strong>В сравнении: {picked.length} из 3</strong>
+      <p>{compareLink?"Выбор сохранится, даже если изменить фильтр.":"Отметьте ещё одно место, чтобы сравнить условия."}</p></div>
+      {compareLink && <a className="cat-primary-link" href={compareLink}>Открыть сравнение</a>}
+      <button type="button" className="cat-utility" onClick={()=>{putIds("catalog-pick",[]);setPicked([]);}}>Очистить выбор</button>
+    </aside>}
     {result.pages>1 && <nav className="cat-pages" aria-label="Страницы каталога">
       <button type="button" disabled={result.page===1} onClick={()=>setField("page",result.page-1)}>Назад</button>
       <span aria-live="polite">Страница {result.page} из {result.pages}</span>
@@ -123,7 +143,11 @@ export function CatalogResults({data, filters, setFilters, favorites}) {
 }
 
 export function FavoritesPage({data,favorites}) {
-  const [picked, setPicked] = useState(()=>favorites.ids.length <= 3 ? favorites.ids : []);
+  const [picked, setPicked] = useState(()=>readEntry("favorites-pick")===null?(favorites.ids.length<=3?favorites.ids:[]):getIds("favorites-pick"));
+  const [pane,setPane] = useState(()=>readEntry("list-pane")==="recent"?"recent":"saved");
+  const [recent,setRecent] = useState(()=>getIds("recent"));
+  function changePane(value) {setPane(value);writeEntry("list-pane",value);}
+  function choose(id) {const next=toggleId(selection,id);putIds("favorites-pick",next);setPicked(next);}
   const byId = new Map(data.map(p=>[p.id,p]));
   const found = favorites.ids.flatMap(id=>byId.has(id)?[byId.get(id)]:[]);
   const missing = favorites.ids.filter(id=>!byId.has(id));
@@ -131,17 +155,27 @@ export function FavoritesPage({data,favorites}) {
   const href = compareHash(selection);
   return <section className="cat-favorites"><div className="cat-page-top"><p className="cat-kicker"><span className="cat-rule"/>Личная подборка</p>
     <h1>Избранное</h1><p>{favorites.persistent ? "Места сохранены в этом браузере, а не в профиле. На другом устройстве список будет отдельным." : "Браузер не разрешил постоянное сохранение. Пока вкладка открыта, список будет доступен."}</p></div>
-    {!found.length ? <div className="cat-empty"><Icon name="bookmark" size={28}/><h2>{missing.length ? "Сохранённые места больше не видны в каталоге" : "Пока нет сохранённых мест"}</h2><p>Нажмите на закладку в карточке места, и оно появится здесь.</p><a className="cat-primary-link" href="#catalog">Перейти в каталог <Icon name="arrow" size={16}/></a></div> : <>
+    <div className="cat-collection-tabs" role="group" aria-label="Списки мест">
+      <button type="button" aria-pressed={pane==="saved"} onClick={()=>changePane("saved")}>Сохранённые <span>{found.length}</span></button>
+      <button type="button" aria-pressed={pane==="recent"} onClick={()=>changePane("recent")}>Недавно просмотренные <span>{recent.filter(id=>byId.has(id)).length}</span></button>
+    </div>
+    {pane==="recent" ? <section className="cat-recent" aria-label="Последние просмотры">
+      <div className="cat-recent-head"><div><h2>Последние просмотры</h2><p>До восьми последних карточек в этой вкладке. История не отправляется в профиль.</p></div>
+        {recent.length>0 && <button className="cat-utility" type="button" onClick={()=>{putIds("recent",[]);setRecent([]);}}>Очистить историю</button>}</div>
+      {recent.some(id=>byId.has(id)) ? <div className="cat-grid">{recent.filter(id=>byId.has(id)).map(id=><PlacementCard key={id} place={byId.get(id)} favorites={favorites} fromSaved/>)}</div>
+        : <div className="cat-empty"><h2>Пока нет просмотренных мест</h2><p>Откройте карточку из каталога, подбора или сравнения.</p><a className="cat-primary-link" href="#catalog">Перейти в каталог</a></div>}
+    </section> : <>    {!found.length ? <div className="cat-empty"><Icon name="bookmark" size={28}/><h2>{missing.length ? "Сохранённые места больше не видны в каталоге" : "Пока нет сохранённых мест"}</h2><p>Нажмите на закладку в карточке места, и оно появится здесь.</p><a className="cat-primary-link" href="#catalog">Перейти в каталог <Icon name="arrow" size={16}/></a></div> : <>
       <div className="cat-compare-tray"><div><strong>Сравнение мест</strong><p>Отметьте два или три варианта. Выбрано: {selection.length} из 3.</p></div>
         {href ? <a className="cat-primary-link" href={href}><Icon name="compare" size={16}/>Сравнить выбранные</a> : <button className="cat-primary-link" disabled><Icon name="compare" size={16}/>Сравнить выбранные</button>}</div>
       <div className="cat-grid">{found.map(place=><PlacementCard key={place.id} place={place} favorites={favorites} fromSaved comparison={{
-        checked:selection.includes(place.id), disabled:selection.length>=3&&!selection.includes(place.id), onChange:()=>setPicked(toggleId(selection,place.id)),
+        checked:selection.includes(place.id), disabled:selection.length>=3&&!selection.includes(place.id), onChange:()=>choose(place.id),
       }}/>)}</div></>}
-    {missing.length>0 && <div className="cat-missing"><h2>Недоступные места</h2><p>Эти записи больше не выдаются каталогом. Их можно убрать из списка.</p>{missing.map(id=><button key={id} onClick={()=>favorites.toggle(id)}>Убрать место №{id}</button>)}</div>}
+    {missing.length>0 && <div className="cat-missing"><h2>Недоступные места</h2><p>Эти записи больше не выдаются каталогом. Их можно убрать из списка.</p>{missing.map(id=><button key={id} onClick={()=>favorites.toggle(id)}>Убрать место №{id}</button>)}</div>}</>}
   </section>;
 }
 
 export function PlacementDetail({place, favorites, insideComparison, application, feedback}) {
+  useEffect(()=>{markVisited(place.id);},[place.id]);
   const reference = place.reference;
   const availability = applicationAvailability(place);
   const official = sourceUrl(place.organization?.official_url);

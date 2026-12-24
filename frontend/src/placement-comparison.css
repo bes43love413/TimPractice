@@ -44,3 +44,17 @@
 .pc-table-wrap {border-radius:16px}
 .pc-table tbody tr:not(.pc-section):hover td{background:#f4f8ef}
 @media (max-width:680px) {.pc-options{align-items:flex-start;padding:12px 0}.pc-choices {padding:12px}.pc-toggle {width:100%;justify-content:flex-start}}
+.pc-tools {display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin:2px 0 18px;padding:14px 16px;border-radius:12px;border:1px solid #d5dfd0;background:#f4f7ee;color:#294a36}
+.pc-skill-filter {display:grid;gap:5px;max-width:38ch;min-width:0;font-size:.9rem;font-weight:650}.pc-skill-filter input {min-height:40px;min-width:0;max-width:100%;width:100%;padding:7px 10px;border:1px solid #adbeaa;border-radius:7px}
+.pc-tools small {display:block;color:#4f6253;font-size:.8rem;font-weight:400}.pc-output {display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pc-output button {min-height:40px;color:#294d35}.pc-output small {width:100%}
+.pc-table thead th:not(:first-child) a {color:inherit;text-underline-offset:.18em}
+@media (max-width:680px) {.pc-tools {align-items:flex-start;padding:12px}.pc-skill-filter {width:100%}.pc-table-wrap:focus-visible {outline:3px solid #486c3d;outline-offset:2px}}
+@media print {
+  @page comparisonSheet {size:A4 landscape;margin:12mm}
+  html.pc-print,html.pc-print body,html.pc-print main,html.pc-print #root {background:#fff!important;padding:0!important;margin:0!important;max-width:none!important}
+  html.pc-print header,html.pc-print nav,html.pc-print footer,html.pc-print .note,html.pc-print .cat-skip,html.pc-print .pc-choices,html.pc-print .pc-tools,html.pc-print .pc-options,html.pc-print .pc-scroll-tip,html.pc-print .pc-retry,html.pc-print main>:not(.pc-view):not(:has(.pc-view)) {display:none!important}
+  html.pc-print .pc-view {page:comparisonSheet;margin:0}.pc-print .pc-heading .eyebrow {display:none}.pc-print .pc-heading {margin:0 0 4mm;max-width:none}.pc-print .pc-heading h1 {font-size:20pt;margin:0 0 2mm}.pc-print .pc-heading p,.pc-print .pc-footnote {font-size:8pt}
+  .pc-print .pc-table-wrap {overflow:visible!important;border:0;border-radius:0}.pc-print .pc-table {min-width:0;width:100%;font-size:8.5pt}.pc-print .pc-table thead {display:table-header-group}
+  .pc-print .pc-table th,.pc-print .pc-table td {position:static!important;padding:2mm;text-align:left;border:1px solid #b4c0af;box-shadow:none!important;color:#1b3021!important;background:#fff!important}
+  .pc-print .pc-table tr {break-inside:avoid}.pc-print .pc-table a {color:inherit;text-decoration:none}.pc-print .pc-table .pc-section th {background:#eef1e8!important}
+}
