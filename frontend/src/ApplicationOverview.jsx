@@ -2,19 +2,19 @@ import React from "react";
 import {APPLICATION_STAGES, countApplications, getApplicationJourney} from "./applicationWorkspace.js";
 import "./application-workspace.css";
 
-export function ApplicationOverview({rows, selected, onSelect, title}) {
+export function ApplicationOverview({rows, selected, onSelect, title, disabled=false}) {
   const {total, counts} = countApplications(rows);
   return <section className="aw-overview" aria-label={title}>
     <div className="aw-overview-head">
       <div><h2>{title}</h2><p>Выберите нужный статус или посмотрите весь список.</p></div>
-      <button type="button" className="aw-all" aria-pressed={selected === ""} onClick={() => onSelect("")}>
+      <button type="button" className="aw-all" disabled={disabled} aria-pressed={selected === ""} onClick={() => onSelect("")}>
         Все заявки <span>{total}</span>
       </button>
     </div>
     <div className="aw-metrics" role="group" aria-label="Быстрые фильтры по статусу">
       {APPLICATION_STAGES.map(({value, summary}) =>
         <button key={value} type="button" className={`aw-metric aw-metric--${value}`}
-          aria-pressed={selected === value} onClick={() => onSelect(selected === value ? "" : value)}>
+          disabled={disabled} aria-pressed={selected === value} onClick={() => onSelect(selected === value ? "" : value)}>
           <span className="aw-metric-label"><i aria-hidden="true"/>{summary}</span>
           <strong>{counts[value]}</strong>
         </button>
