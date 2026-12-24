@@ -51,3 +51,41 @@ test('missing scores or salaries are not treated as actual zeroes', () => {
   assert.throws(() => matchResponse({...raw, eligible_count:1}));
   assert.throws(() => matchResponse({...raw, results:[{...raw.results[0], score_percent:120},raw.results[1]]}));
 });
+
+test('explicit template stores only supported preference strings, without assessment or user data', async () => {
+  const {readTemplate, writeTemplate, removeTemplate} = await import('../src/matchPreferences.js');
+  const data = new Map(), storage = {
+    getItem: key => data.get(key),
+    setItem: (key, value) => data.set(key, value),
+    removeItem: key => data.delete(key),
+  };
+  assert.equal(readTemplate(storage), null);
+  const values = prefs({skills:'SQL, ГИС', min_stipend_rub:'0'});
+  assert.deepEqual(writeTemplate(storage, {...values, score_percent:100, login:'someone'}), values);
+  assert.deepEqual(readTemplate(storage), values);
+  assert.ok(!JSON.stringify([...data]).includes('someone'));
+  assert.ok(!JSON.stringify([...data]).includes('score_percent'));
+  assert.throws(() => writeTemplate(storage, prefs({work_format:'not-known'})));
+  assert.equal(readTemplate({getItem:()=>'{broken'}), null);
+  assert.equal(readTemplate({getItem:()=>JSON.stringify({version:2,values})}),null);
+  assert.equal(readTemplate({getItem:()=>{throw Error('denied')}}),null);
+  removeTemplate(storage);
+  assert.equal(readTemplate(storage),null);
+});
+
+test('only server-supplied positive scores count as matches; no score is not zero', async () => {
+  const {shownResults, equalPreferences} = await import('../src/matchPreferences.js');
+  const rows = [100, 25, 0, null].map(score_percent => ({score_percent}));
+  assert.deepEqual(shownResults({results:rows}, true), rows.slice(0,2));
+  assert.deepEqual(shownResults({results:rows}, false), rows);
+  assert.ok(equalPreferences(prefs(),prefs()));
+  assert.ok(!equalPreferences(prefs(),prefs({min_stipend_rub:'0'})));
+});
+
+test('unknown scoring reason must not produce an unsupported UI interpretation', () => {
+  const entry = {placement:{id:1,organization:{}},score_percent:70,
+    criteria:[{key:'direction',label:'Направление',weight:40,status:'unknown',explanation:'Нет данных'}]};
+  const response = {eligible_count:1,excluded_by_course:0,results:[entry]};
+  assert.doesNotThrow(() => matchResponse(response));
+  assert.throws(() => matchResponse({...response,results:[{...entry,criteria:[{...entry.criteria[0],status:'imaginary'}]}]}));
+});
