@@ -255,18 +255,24 @@ def verify(origin, password):
             review = student.request.get(origin + "/api/reviews/").json()[0]
             paths = [origin + "/api/placements/1/", origin + "/api/organizations/1/"]
 
-            def still_private():
+            def still_private(*hidden_texts):
                 for path in paths:
                     assert guest.request.get(path + "stats/").json()["review_count"] == 0
                     assert guest.request.get(path + "reviews/").json() == []
+                # A cached page must not be mistaken for a fresh public result.
+                guest.reload()
+                feedback = guest.get_by_role("region", name="Опыт студентов")
+                expect(feedback.get_by_role("heading", name="Здесь пока нет опубликованных отзывов")).to_be_visible()
+                for text in hidden_texts:
+                    expect(feedback.get_by_text(text, exact=True)).to_have_count(0)
 
-            still_private()
+            still_private("Отбирал почвенные пробы.")
             curator.get_by_role("link", name="Модерация отзывов").click()
             btn(curator, "Вернуть на доработку").click()
             curator.get_by_label("Причина возврата").fill("Опишите также обработку результатов.")
             btn(curator, "Подтвердить возврат").click()
             expect(curator.get_by_text("Отзыв возвращён студенту с комментарием.")).to_be_visible()
-            still_private()
+            still_private("Отбирал почвенные пробы.", "Опишите также обработку результатов.")
             btn(student, "Обновить отзывы").click()
             expect(student.get_by_text("Опишите также обработку результатов.")).to_be_visible()
             btn(student, "Исправить отзыв").click()
@@ -276,6 +282,7 @@ def verify(origin, password):
             expect(student.get_by_text("Отзыв отправлен куратору на проверку.")).to_be_visible()
             edited = student.request.get(origin + "/api/reviews/").json()
             assert len(edited) == 1 and (edited[0]["id"], edited[0]["status"]) == (review["id"], "pending")
+            still_private(final, "Опишите также обработку результатов.")
             btn(curator, "Обновить очередь").click()
             expect(curator.get_by_text(final)).to_be_visible()
             btn(curator, "Опубликовать отзыв").click()
@@ -289,6 +296,15 @@ def verify(origin, password):
                 assert not set(rows[0]) & {"student", "username", "student_username", "application", "return_reason"}
             guest.reload()
             expect(guest.get_by_text(final)).to_be_visible()
+            public = guest.get_by_role("region", name="Опыт студентов")
+            expect(public.get_by_text("Опишите также обработку результатов.", exact=True)).to_have_count(0)
+            expect(public.get_by_text("demo_student", exact=True)).to_have_count(0)
+            public.get_by_role("combobox", name="Оценка в отзыве").select_option("1")
+            expect(public.get_by_text(final, exact=True)).to_have_count(0)
+            expect(public.get_by_role("button", name="Показать все отзывы")).to_be_visible()
+            expect(public.locator(".rv-count")).to_contain_text("Опубликовано отзывов: 1")
+            public.get_by_role("button", name="Показать все отзывы").click()
+            expect(public.get_by_text(final, exact=True)).to_be_visible()
             capture(guest, "08-published-review")
             btn(guest, "Вся организация").click()
             expect(guest.locator(".rv-count")).to_have_text("Организация · Опубликовано отзывов: 1")
@@ -298,12 +314,12 @@ def verify(origin, password):
             btn(student, "Выйти").click()
             expect(student.get_by_text("Войдите как студент, чтобы увидеть свои отзывы.")).to_be_visible()
             assert not errors, errors
-            print("OK: возврат и повторная подача заявки и отзыва, согласование, публикация, статистика, выход.")
+            print("OK: заявка и отзыв прошли возврат и повторную подачу; до публикации отзыв скрыт и в API, и в гостевом интерфейсе; фильтр оценок не меняет статистику; выход.")
         finally:
             browser.close()
 
 
-def run():
+def run(scenario=verify):
     frontend = ROOT / "frontend"
     vite = frontend / "node_modules/vite/bin/vite.js"
     node = shutil.which("node")
@@ -359,7 +375,7 @@ def run():
                 time.sleep(.15)
             else:
                 raise RuntimeError("Учебные серверы не запустились или демоданные недоступны.")
-            verify(origin, password)
+            scenario(origin, password)
         finally:
             for proc in reversed(procs):
                 if proc.poll() is None:

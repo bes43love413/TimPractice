@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from "react";
+import React, {useEffect, useLayoutEffect, useRef, useState} from "react";
 
 async function authRequest(path, options = {}) {
   const response = await fetch("/api/auth/" + path + "/", {credentials:"same-origin", ...options});
@@ -24,6 +24,7 @@ export default function AuthPanel({session, setSession, open, onOpen, onClose, a
   const [busy, setBusy] = useState(false);
   const dialog = useRef(null);
   const guestButton = useRef(null);
+  const focusAfterSignOut = useRef(false);
   const [error,setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
@@ -41,6 +42,12 @@ export default function AuthPanel({session, setSession, open, onOpen, onClose, a
       node.querySelector('[name="username"]')?.focus();
     } else if (!open && node.open) node.close();
   }, [open, session?.authenticated]);
+  useLayoutEffect(() => {
+    if (!session?.authenticated && focusAfterSignOut.current && guestButton.current) {
+      focusAfterSignOut.current = false;
+      guestButton.current.focus({preventScroll:true});
+    }
+  }, [session?.authenticated]);
   function close() {
     dialog.current?.close();
     onClose();
@@ -70,8 +77,9 @@ export default function AuthPanel({session, setSession, open, onOpen, onClose, a
     setError("");
     setBusy(true);
     try {
-      setSession(await changeSession("logout"));
-      requestAnimationFrame(()=>guestButton.current?.focus({preventScroll:true}));
+      const next = await changeSession("logout");
+      focusAfterSignOut.current = !next.authenticated;
+      setSession(next);
     } catch (error) {
       setError(error instanceof TypeError ? "Сервер не отвечает." : error.message);
     } finally {
