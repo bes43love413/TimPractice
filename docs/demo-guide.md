@@ -31,12 +31,11 @@ source .venv/bin/activate
 python -m pip install -r backend/requirements.txt
 python backend/init_local.py
 python backend/manage.py migrate
-python backend/manage.py loaddata demo_catalog
-python backend/manage.py demo_accounts
+python backend/manage.py seed_demo
 python backend/manage.py runserver 127.0.0.1:8000
 ```
 
-Если PowerShell запрещает активацию, вместо `python` в командах этого терминала используйте `.\.venv\Scripts\python.exe`. Команда `init_local.py` создаёт локальный ключ в `backend/.env`. Команда `demo_accounts` при первом запуске выводит **два разных пароля** для `demo_student` и `demo_curator`; в Git их нет. Для восстановления конкретного пароля используйте, например, `python backend/manage.py changepassword demo_student`. Не вводите пароль на проекторе.
+Если PowerShell запрещает активацию, вместо `python` в командах этого терминала используйте `.\.venv\Scripts\python.exe`. Команда `init_local.py` создаёт локальный ключ в `backend/.env`. Команда `seed_demo` при первом запуске выводит **два разных пароля** для `demo_student` и `demo_curator`; в Git их нет. Для восстановления конкретного пароля используйте, например, `python backend/manage.py changepassword demo_student`. Не вводите пароль на проекторе. Повторная команда seed_demo ничего не сбрасывает: прежние заявки, отзывы и пароли сохраняются. Для нового показа используйте отдельную чистую базу. Дополнительный флаг --with-history добавляет явно учебный образец в другом месте через отдельный аккаунт; для сценария ниже он не нужен.
 
 **Второй терминал**, начиная из корня проекта:
 
@@ -95,6 +94,6 @@ cd frontend
 node --test
 ```
 
-Отдельный [сквозной тест](../scripts/smoke_workflow.py) запускает Chromium, временные серверы и временную SQLite, не используя рабочую БД. Для него вернитесь в корень проекта, установите `python -m pip install playwright`, затем `python -m playwright install chromium` и выполните `python scripts/smoke_workflow.py`. Автоматическая проверка помогает отрепетировать порядок, но не заменяет живую демонстрацию. Если занят порт, остановите только свой прежний экземпляр сервера или освободите порт и повторите запуск; если каталог пуст на новой базе, проверьте загрузку `demo_catalog` и ответ API.
+Отдельный [сквозной тест](../scripts/smoke_workflow.py) запускает Chromium, временные серверы и временную SQLite, не используя рабочую БД. Для него вернитесь в корень проекта, установите `python -m pip install playwright`, затем `python -m playwright install chromium` и выполните `python scripts/smoke_workflow.py`. Автоматическая проверка помогает отрепетировать порядок, но не заменяет живую демонстрацию. Если занят порт, остановите только свой прежний экземпляр сервера или освободите порт и повторите запуск; если каталог пуст на новой базе, проверьте выполнение `seed_demo` и ответ API.
 
 Перед сдачей: убедитесь, что у преподавателя есть доступ на чтение к [репозиторию](https://github.com/bes43love413/TimPractice); укажите в СДО тему, полные ФИО, группу, ссылку и способ создать демо-пользователей. Каждый участник должен уметь показать свой действительный вклад: [команда](team.md). Пароли в СДО публиковать не требуется, если указан способ создания демонстрационных аккаунтов.

@@ -1,4 +1,4 @@
-"""Optional E2E smoke: run after seeding demo_catalog and starting both servers.
+"""Optional E2E smoke: run after running seed_demo and starting both servers.
 Requires Python playwright, a Chromium browser, and http://127.0.0.1:5173.
 Set TIMPRACTICE_CHROMIUM to the path to an already installed Chromium if needed.
 Set TIMPRACTICE_TEST_STUDENT_PASSWORD and TIMPRACTICE_TEST_CURATOR_PASSWORD
