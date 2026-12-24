@@ -258,6 +258,36 @@ class Application(models.Model):
         return f"{self.placement} / {self.get_status_display()}"
 
 
+class ApplicationStatusEvent(models.Model):
+    application = models.ForeignKey(Application, on_delete=models.PROTECT, related_name="status_events")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="application_status_events")
+    occurred_at = models.DateTimeField(default=timezone.now)
+    previous_status = models.CharField(max_length=16, choices=Application.Status.choices, blank=True, default="")
+    new_status = models.CharField(max_length=16, choices=Application.Status.choices)
+    comment = models.CharField(max_length=1000, blank=True, default="")
+    motivation = models.CharField(max_length=1000)
+    previous_motivation = models.CharField(max_length=1000, blank=True, default="")
+    previous_return_reason = models.CharField(max_length=1000, blank=True, default="")
+
+    class Meta:
+        ordering = ["occurred_at", "pk"]
+        indexes = [models.Index(fields=["application", "occurred_at", "id"], name="app_event_timeline_idx")]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(previous_status="", new_status="submitted")
+                    | models.Q(previous_status="submitted", new_status__in=["returned", "approved"])
+                    | models.Q(previous_status="returned", new_status="submitted")
+                    | models.Q(previous_status="approved", new_status="completed")
+                ),
+                name="application_event_valid_transition",
+            ),
+            models.UniqueConstraint(fields=["application"], condition=models.Q(previous_status=""),
+                                    name="application_event_unique_initial"),
+        ]
+
+
 class Review(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "На проверке"

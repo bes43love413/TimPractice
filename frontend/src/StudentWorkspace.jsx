@@ -20,15 +20,25 @@ export function StudentNext({rows,onSelect,disabled=false}) {
   </section>;
 }
 
-/** Optional, authorized server data can be supplied later; absence is not an empty event list. */
-export function ApplicationHistory({events}) {
+/** Show only recorded events; older applications may have an incomplete timeline. */
+export function ApplicationHistory({events,complete}) {
   const history=readHistory(events);
   const format=new Intl.DateTimeFormat("ru-RU",{dateStyle:"medium",timeStyle:"short"});
   return <details className="student-home-history">
     <summary>История изменений {history ? "("+history.length+")" : "· недоступна"}</summary>
-    {history === null ? <p>Пока сервер сообщает только текущий статус и дату подачи. История переходов и их время ещё не подключены.</p>
-      : history.length ? <ol>{history.map(event=><li key={event.id}><time dateTime={event.occurred_at}>{format.format(new Date(event.occurred_at))}</time><strong>{STATUS_LABELS[event.status]}</strong>{event.reason && <p className="user-text">{event.reason}</p>}</li>)}</ol>
-      : <p>Сервер не вернул событий по этой заявке.</p>}
+    {history === null ? <p>События истории пока недоступны.</p> : <>
+      {complete === false && <p>История записывается с момента её подключения. Более ранние переходы этой заявки не восстановлены.</p>}
+      {history.length ? <ol>{history.map(event=><li key={event.id}>
+        <time dateTime={event.occurred_at}>{format.format(new Date(event.occurred_at))}</time>
+        <strong>{event.previous_status ? STATUS_LABELS[event.previous_status]+" → " : ""}{STATUS_LABELS[event.status]}</strong>
+        {(event.comment || event.reason) && <p className="user-text">{event.comment || event.reason}</p>}
+        {event.previous_status==="returned" && event.new_status==="submitted" && <>
+          {complete===false && event.previous_return_reason && <p className="user-text">Предыдущее замечание: {event.previous_return_reason}</p>}
+          {event.previous_motivation && <p className="user-text">До исправления: {event.previous_motivation}</p>}
+          {event.motivation && <p className="user-text">После исправления: {event.motivation}</p>}
+        </>}
+      </li>)}</ol> : <p>Пока нет записанных событий по этой заявке.</p>}
+    </>}
   </details>;
 }
 

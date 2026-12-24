@@ -1,4 +1,4 @@
-/** The API exposes a current state and a submission time, not an event history. */
+/** Status labels reflect the server-side application lifecycle. */
 export const APPLICATION_STAGES = [
   {value: "submitted", label: "На рассмотрении", summary: "Ожидают решения"},
   {value: "returned", label: "На доработке", summary: "Нужны исправления"},
@@ -58,4 +58,10 @@ export function selectQueueRows(rows, {status = "", query = "", sort = "oldest"}
 /** A decision response omits the private username returned by the curator's authenticated GET. */
 export function replaceQueueRow(rows, updated) {
   return rows.map(row => row.id === updated.id ? {...row, ...updated} : row);
+}
+
+// Include a version only when the server provided a real history array.
+export function applicationVersion(row) {
+  if (!Array.isArray(row?.history) || row.history.some(event=>!Number.isSafeInteger(event?.id) || event.id<=0)) return {};
+  return {expected_event_id:row.history.length ? Math.max(...row.history.map(event=>event.id)) : null};
 }

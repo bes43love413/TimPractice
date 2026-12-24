@@ -9,7 +9,8 @@ from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Application, Placement
+from .application_history import record_application_event
+from .models import Application, ApplicationStatusEvent, Placement
 from .roles import IsStudent
 
 
@@ -42,12 +43,30 @@ class SubmissionSerializer(StrictObjectSerializer):
         return placement
 
 
+class ApplicationEventSerializer(serializers.ModelSerializer):
+    # The client already uses status/reason; keep those read-only aliases.
+    status = serializers.CharField(source="new_status", read_only=True)
+    reason = serializers.CharField(source="comment", read_only=True)
+
+    class Meta:
+        model = ApplicationStatusEvent
+        fields = ["id", "occurred_at", "previous_status", "new_status", "comment", "motivation",
+                  "previous_motivation", "previous_return_reason", "status", "reason"]
+        read_only_fields = fields
+
+
 class ApplicationSummarySerializer(serializers.ModelSerializer):
     placement_title = serializers.CharField(source="placement.title", read_only=True)
+    history = ApplicationEventSerializer(source="status_events", many=True, read_only=True)
+    history_complete = serializers.SerializerMethodField()
+
+    def get_history_complete(self, instance):
+        events = list(instance.status_events.all())
+        return bool(events and events[0].previous_status == "")
 
     class Meta:
         model = Application
-        fields = ["id", "placement", "placement_title", "motivation", "status", "return_reason", "created_at"]
+        fields = ["id", "placement", "placement_title", "motivation", "status", "return_reason", "created_at", "history", "history_complete"]
         read_only_fields = fields
 
 
@@ -57,7 +76,7 @@ class StudentApplications(APIView):
     parser_classes = [JSONParser]
 
     def get(self, request):
-        applications = (Application.objects.filter(student=request.user).select_related("placement")
+        applications = (Application.objects.filter(student=request.user).select_related("placement").prefetch_related("status_events")
                         .order_by("-created_at", "-pk"))
         return Response(ApplicationSummarySerializer(applications, many=True).data)
 
@@ -75,6 +94,9 @@ class StudentApplications(APIView):
                 student=request.user, placement=placement,
                 defaults={"motivation": values["motivation"]},
             )
+            if created:
+                record_application_event(application, previous_status="", actor=request.user)
+            result = ApplicationSummarySerializer(application).data
         if not created:
             return Response({"detail": "У вас уже есть заявка на это место."}, status=status.HTTP_409_CONFLICT)
-        return Response(ApplicationSummarySerializer(application).data, status=status.HTTP_201_CREATED)
+        return Response(result, status=status.HTTP_201_CREATED)

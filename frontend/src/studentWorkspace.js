@@ -33,6 +33,9 @@ export function readHistory(events) {
   if (!events.every(event=>event && (Number.isInteger(event.id) || typeof event.id === "string") &&
       !seen.has(event.id) && seen.add(event.id) && statuses.includes(event.status) &&
       typeof event.occurred_at === "string" && Number.isFinite(Date.parse(event.occurred_at)) &&
-      (event.reason == null || typeof event.reason === "string"))) return null;
-  return [...events].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at));
+      (event.reason == null || typeof event.reason === "string") &&
+      (event.previous_status == null || event.previous_status === "" || statuses.includes(event.previous_status)) &&
+      (event.new_status == null || event.new_status === event.status) &&
+      ["comment","motivation","previous_motivation","previous_return_reason"].every(key=>event[key]==null || typeof event[key]==="string"))) return null;
+  return [...events].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at) || String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));
 }
