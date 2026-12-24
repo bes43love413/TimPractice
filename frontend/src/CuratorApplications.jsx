@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from "react";
+import {apiErrorMessage} from "./apiErrors.js";
 
 import {ApplicationOverview} from "./ApplicationOverview.jsx";
 import {APPLICATION_STAGES, STATUS_LABELS as labels, replaceQueueRow} from "./applicationWorkspace.js";
@@ -18,10 +19,10 @@ async function request(path, options) {
   const response = await fetch(path, {credentials:"same-origin", ...options});
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const field = data?.reason;
-    const message = response.status === 403 ? "Доступ не подтверждён. Войдите заново как куратор."
+    const message = response.status === 403 && data?.code !== "csrf_failed"
+      ? "Доступ не подтверждён. Войдите заново как куратор."
       : response.status === 409 ? "Статус заявки уже изменился. Обновите список перед новым решением."
-      : data?.detail || (Array.isArray(field) ? field.join(" ") : field) || "Не удалось выполнить запрос.";
+      : apiErrorMessage(data, "Не удалось выполнить запрос.", {reason: "Причина возврата"});
     throw Object.assign(new Error(message), {status:response.status});
   }
   if (data === null) throw new Error("Сервер вернул неполный ответ. Обновите список.");

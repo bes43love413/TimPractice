@@ -1,9 +1,10 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from "react";
+import {apiErrorMessage} from "./apiErrors.js";
 
 async function authRequest(path, options = {}) {
   const response = await fetch("/api/auth/" + path + "/", {credentials:"same-origin", ...options});
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.detail || "Сервис входа недоступен. Попробуйте ещё раз.");
+  if (!response.ok) throw new Error(apiErrorMessage(data, "Сервис входа недоступен. Попробуйте ещё раз."));
   return data;
 }
 
