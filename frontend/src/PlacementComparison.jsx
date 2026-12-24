@@ -26,6 +26,7 @@ function StatsLoader({id, onChange}) {
 }
 
 function ComparisonBody({places, initialId}) {
+  const compareHref = initialId == null ? "#compare" : "#compare/" + initialId;
   const [ids, setIds] = useState(() => defaultSelection(places, initialId));
   const [stats, setStats] = useState({});
   const selected = ids.map(id=>places.find(p=>p.id===id)).filter(Boolean);
@@ -52,7 +53,7 @@ function ComparisonBody({places, initialId}) {
     <div className="pc-table-wrap" role="region" aria-label="Таблица сравнения мест" tabIndex={0}>
       <table className="pc-table"><caption>Сравнение выбранных мест практики</caption>
         <thead><tr><th scope="col">Показатель</th>{selected.map(p=><th key={p.id} scope="col">
-          <a href={"#place/"+p.id}>{p.title}</a>
+          <a href={compareHref+"/place/"+p.id}>{p.title}</a>
           <StatsLoader id={p.id} onChange={setStats}/>
         </th>)}</tr></thead>
         <tbody>
