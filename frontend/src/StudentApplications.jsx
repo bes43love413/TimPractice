@@ -1,13 +1,10 @@
 import React, {useEffect, useId, useRef, useState} from "react";
 import {apiErrorMessage} from "./apiErrors.js";
 
+import {ApplicationJourney, ApplicationOverview} from "./ApplicationOverview.jsx";
+import {STATUS_LABELS as statuses} from "./applicationWorkspace.js";
+
 const endpoint = "/api/applications/";
-const statuses = {
-  submitted: "На рассмотрении",
-  returned: "На доработке",
-  approved: "Согласована",
-  completed: "Практика подтверждена",
-};
 const dateFormat = new Intl.DateTimeFormat("ru-RU", {day:"numeric", month:"long", year:"numeric"});
 
 async function jsonRequest(path, options = {}) {
@@ -68,12 +65,15 @@ function MotivationForm({placement, application, onSaved, onRefresh}) {
 }
 
 function Record({row, onSaved, onRefresh}) {
-  return <article className="app-panel">
-    <div className="app-top"><p className="eyebrow">ЗАЯВКА №{row.id}</p>
-      <span className={"status-badge "+row.status}>{statuses[row.status] || row.status}</span></div>
-    <h2><a href={"#place/"+row.placement}>{row.placement_title}</a></h2>
-    <p className="subtle">Подана <time dateTime={row.created_at}>{dateFormat.format(new Date(row.created_at))}</time></p>
-    <p className="field-name">Ваша мотивация</p><p className="user-text">{row.motivation}</p>
+  return <article className="aw-record" data-status={row.status} aria-label={"Заявка №"+row.id}>
+    <div className="aw-record-status">
+      <span className="aw-number">ЗАЯВКА №{row.id}</span>
+      <span className={"status-badge "+row.status}>{statuses[row.status] || row.status}</span>
+    </div>
+    <h2 className="aw-record-title"><a href={"#place/"+row.placement}>{row.placement_title}</a></h2>
+    <p className="aw-meta">Подана <time dateTime={row.created_at}>{dateFormat.format(new Date(row.created_at))}</time></p>
+    <ApplicationJourney status={row.status}/>
+    <p className="aw-body-title">Ваша мотивация</p><p className="user-text">{row.motivation}</p>
     {row.status === "returned" && <><aside className="return-note"><strong>Причина возврата</strong><p className="user-text">{row.return_reason}</p></aside>
       <MotivationForm application={row} onSaved={onSaved} onRefresh={onRefresh}/></>}
   </article>;
@@ -81,6 +81,7 @@ function Record({row, onSaved, onRefresh}) {
 
 function Workspace({placement}) {
   const [rows,setRows] = useState(null);
+  const [filter,setFilter] = useState("");
   const [issue,setIssue] = useState("");
   const [notice,setNotice] = useState("");
   const [version,setVersion] = useState(0);
@@ -89,7 +90,7 @@ function Workspace({placement}) {
     const ctrl = new AbortController();
     jsonRequest(endpoint, {signal:ctrl.signal}).then(list => {
       if (!Array.isArray(list)) throw new Error("Не удалось прочитать список заявок.");
-      setRows(list);
+      if (!ctrl.signal.aborted) setRows(list);
     }).catch(error => { if (!ctrl.signal.aborted) setIssue(explain(error)); });
     return () => ctrl.abort();
   }, [version]);
@@ -108,11 +109,18 @@ function Workspace({placement}) {
         <><h2>Откликнуться на место</h2><MotivationForm placement={placement} onSaved={saved} onRefresh={refresh}/></>}
     </section>;
   }
-  return <section aria-label="Личные заявки"><div className="app-toolbar"><p className="eyebrow">ВСЕГО ЗАЯВОК: {rows.length}</p>
-    <button onClick={refresh}>Обновить список</button></div>
+  const visible = filter ? rows.filter(row => row.status === filter) : rows;
+  return <section className="aw-workspace" aria-label="Личные заявки">
+    <ApplicationOverview rows={rows} selected={filter} onSelect={setFilter} title="Обзор заявок"/>
+    <div className="aw-list-head">
+      <div><h2>{filter ? statuses[filter] : "Список заявок"}</h2>
+        <p className="aw-list-count" role="status">Показано: {visible.length} из {rows.length}</p></div>
+      <button type="button" className="aw-utility" onClick={refresh}>Обновить список</button>
+    </div>
     {notice && <p className="success" role="status">{notice}</p>}
-    {!rows.length ? <div className="app-panel"><h2>У вас пока нет заявок</h2><p>Выберите место практики и расскажите, почему хотите туда попасть.</p><a href="#catalog">Найти место в каталоге →</a></div>
-      : rows.map(row=><Record key={row.id} row={row} onSaved={saved} onRefresh={refresh}/>)}
+    {!rows.length ? <div className="aw-empty"><h2>У вас пока нет заявок</h2><p>Выберите место практики и расскажите, почему хотите туда попасть.</p><a href="#catalog">Найти место в каталоге →</a></div>
+      : !visible.length ? <div className="aw-empty"><h2>В этом статусе нет заявок</h2><p>В других статусах ваши заявки сохранились.</p><button type="button" className="aw-utility" onClick={()=>setFilter("")}>Показать все заявки</button></div>
+      : visible.map(row=><Record key={row.id} row={row} onSaved={saved} onRefresh={refresh}/>)}
   </section>;
 }
 

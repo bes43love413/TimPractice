@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from "react";
+import React, {useEffect, useRef, useState} from "react";
 import {apiErrorMessage} from "./apiErrors.js";
 
 async function authRequest(path, options = {}) {
@@ -21,9 +21,9 @@ async function changeSession(action, credentials) {
 
 const roleNames = {student:"Студент", curator:"Куратор"};
 
-export default function AuthPanel({session, setSession}) {
+export default function AuthPanel({session, setSession, open, onOpen, onClose, afterLogin}) {
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(false);
+  const dialog = useRef(null);
   const [error,setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
@@ -32,6 +32,19 @@ export default function AuthPanel({session, setSession}) {
     });
     return () => controller.abort();
   }, [setSession]);
+  useEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    if (open && !node.open) {
+      setError("");
+      node.showModal();
+      node.querySelector('[name="username"]')?.focus();
+    } else if (!open && node.open) node.close();
+  }, [open, session?.authenticated]);
+  function close() {
+    dialog.current?.close();
+    onClose();
+  }
   if (!session) return <p className="auth-loading" role="status">Проверяем вход…</p>;
 
   async function submit(event) {
@@ -41,9 +54,11 @@ export default function AuthPanel({session, setSession}) {
     setError("");
     setBusy(true);
     try {
-      setSession(await changeSession("login", {username:values.get("username"), password:values.get("password")}));
+      const next = await changeSession("login", {username:values.get("username"), password:values.get("password")});
       form.reset();
-      setOpen(false);
+      close();
+      setSession(next);
+      afterLogin();
     } catch (error) {
       setError(error instanceof TypeError ? "Сервер не отвечает." : error.message);
     } finally {
@@ -71,12 +86,18 @@ export default function AuthPanel({session, setSession}) {
   </div>;
 
   return <div className="auth" role="group" aria-label="Учётная запись">
-    <button type="button" aria-expanded={open} onClick={() => {setOpen(v=>!v); setError("");}}>Вход</button>
-    {open && <form className="login" onSubmit={submit}>
-      <label>Логин<input name="username" required maxLength={150} autoComplete="username"/></label>
-      <label>Пароль<input name="password" type="password" required maxLength={1024} autoComplete="current-password"/></label>
-      <button disabled={busy}>Войти</button>
-      {error && <span role="alert">{error}</span>}
-    </form>}
+    <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={onOpen}>Вход</button>
+    <dialog ref={dialog} className="cat-login-dialog" aria-labelledby="cat-login-title" onCancel={event=>{event.preventDefault(); close();}} onClick={event=>{if(event.target===event.currentTarget) close();}}>
+      <div className="cat-login-body">
+        <div className="cat-login-head"><p className="cat-kicker">TimPractice</p><button className="cat-dialog-close" type="button" aria-label="Закрыть окно входа" onClick={close}>×</button></div>
+        <h2 id="cat-login-title">Вход в учётную запись</h2><p>Введите данные своего учебного аккаунта.</p>
+        <form className="cat-login-form" onSubmit={submit}>
+          <label>Логин<input name="username" required maxLength={150} autoComplete="username"/></label>
+          <label>Пароль<input name="password" type="password" required maxLength={1024} autoComplete="current-password"/></label>
+          {error && <span role="alert">{error}</span>}
+          <button className="cat-primary-link" disabled={busy}>{busy ? "Входим…" : "Войти"}</button>
+        </form>
+      </div>
+    </dialog>
   </div>;
 }

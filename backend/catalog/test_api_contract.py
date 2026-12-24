@@ -55,7 +55,8 @@ class ApiContractTests(TestCase):
     def test_public_success_shapes_and_field_validation_alias(self):
         rows = self.client.get(reverse("placement-list")).json()
         self.assertEqual(len(rows), 3)
-        self.assertEqual(self.client.get(reverse("placement-detail", args=[rows[0]["id"]])).json(), rows[0])
+        detail = self.client.get(reverse("placement-detail", args=[rows[0]["id"]])).json()
+        self.assertEqual(rows[0], {**detail, "average_rating": None, "review_count": 0})
         self.assertEqual(self.client.get(reverse("placement-list"), {"work_format": "remote"}).json(), [])
         matches = self.client.get(reverse("placement-match"), {"course": 2})
         self.assertEqual(matches.status_code, 200)

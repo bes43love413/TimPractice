@@ -28,16 +28,24 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 from playwright.sync_api import expect, sync_playwright
+from check_catalog_experience import check_catalog_experience
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def capture(page, name):
+    folder = os.getenv("TIMPRACTICE_SCREENSHOTS")
+    if folder:
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(Path(folder) / (name + ".png")), full_page=True)
 
 
 def check_catalog_search(page, origin):
     page.goto(origin + "/#catalog")
     search = page.get_by_role("searchbox", name="Поиск по каталогу")
     cards = page.locator("article.card h2")
-    formats = page.get_by_role("region", name="Поиск и фильтры").get_by_role("combobox")
+    formats = page.get_by_role("region", name="Поиск и фильтры").get_by_label("Формат практики", exact=True)
     expect(cards).to_have_count(3)
     initial = cards.all_text_contents()
     place = "Практикант в группе агроданных"
@@ -134,6 +142,21 @@ def check_comparison_return(page, origin, login):
     visit_column(0, use_back=False)
     expect(selects).to_have_count(2)
 
+    # Список избранных мест можно сравнить в заданном порядке; отображаются только отличия.
+    page.goto(origin + "/#compare/3,1,2")
+    expect(selects).to_have_count(3)
+    assert selects.evaluate_all("items => items.map(el => el.value)") == ["3", "1", "2"]
+    expect(table.get_by_text("Загрузка…", exact=True)).to_have_count(0)
+    differences = page.get_by_label("Только различия", exact=True)
+    differences.check()
+    expect(table.get_by_role("rowheader", name="Опубликовано отзывов", exact=True)).to_have_count(0)
+    expect(table.get_by_role("rowheader", name="Предлагаемая оплата в месяц", exact=True)).to_be_visible()
+    visit_column(1, use_back=True)
+    expect(differences).to_be_checked()
+    capture(page, "04-comparison")
+    differences.uncheck()
+    expect(table.get_by_role("rowheader", name="Опубликовано отзывов", exact=True)).to_be_visible()
+
     # Вход со страницы каталога сохраняет также первое место, заданное карточкой.
     page.goto(origin + "/#place/3")
     page.get_by_role("link", name="Добавить это место к сравнению").click()
@@ -170,9 +193,11 @@ def verify(origin, password):
             errors = []
             for page in (student, curator, guest):
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
+            check_catalog_experience(browser, origin, password)
             check_catalog_search(guest, origin)
             check_comparison_return(guest, origin, login)
             check_match_return(student, origin)
+            capture(student, "05-match-mobile")
             student.goto(origin + "/#reviews")
             expect(student.get_by_text("Войдите как студент, чтобы увидеть свои отзывы.")).to_be_visible()
             login(student, "demo_student")
@@ -201,6 +226,8 @@ def verify(origin, password):
             expect(curator.get_by_text("Студенту отправлена причина возврата.", exact=False)).to_be_visible()
             btn(student, "Обновить список").click()
             expect(student.get_by_text(reason)).to_be_visible()
+            capture(student, "06-student-mobile")
+            capture(curator, "07-curator")
             student.get_by_label("Исправленная мотивация").fill("Хочу измерять кислотность почвы.")
             btn(student, "Отправить повторно").click()
             expect(student.get_by_text("Исправления отправлены куратору.")).to_be_visible()
@@ -260,6 +287,7 @@ def verify(origin, password):
                 assert not set(rows[0]) & {"student", "username", "student_username", "application", "return_reason"}
             guest.reload()
             expect(guest.get_by_text(final)).to_be_visible()
+            capture(guest, "08-published-review")
             btn(guest, "Вся организация").click()
             expect(guest.locator(".rv-count")).to_have_text("Организация · Опубликовано отзывов: 1")
             expect(guest.get_by_text("demo_student", exact=True)).to_have_count(0)
@@ -269,6 +297,49 @@ def verify(origin, password):
             expect(student.get_by_text("Войдите как студент, чтобы увидеть свои отзывы.")).to_be_visible()
             assert not errors, errors
             print("OK: возврат и повторная подача заявки и отзыва, согласование, публикация, статистика, выход.")
+        finally:
+            browser.close()
+
+
+def verify_partner_catalog(origin):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("TIMPRACTICE_CHROMIUM") or None)
+        try:
+            page = browser.new_page(viewport={"width": 390, "height": 844}, locale="ru-RU")
+            errors = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            page.goto(origin + "/#catalog")
+            expect(page.locator("article.card")).to_have_count(34)
+            search = page.get_by_role("searchbox", name="Поиск по каталогу")
+            search.fill("кормов 1С")
+            card = page.locator("article.card")
+            expect(card).to_have_count(1)
+            expect(card).to_contain_text("ДолговГрупп")
+            card.get_by_role("link").click()
+            info = page.get_by_role("region", name="Сведения о практике")
+            expect(info).to_contain_text("Открытый набор не подтверждён")
+            expect(info.get_by_role("link")).to_have_attribute("href", "https://www.timacad.ru/stati/studenty-timiriazevki-prokhodiat-praktiku-na-predpriiatiiakh-rossii")
+            expect(page.get_by_role("button", name="Подать заявку")).to_have_count(0)
+            expect(page.get_by_role("button", name="Подача заявки недоступна")).to_be_disabled()
+            details = page.locator("article.cat-detail dl")
+            expect(details).to_contain_text("Не указан")
+            expect(details).to_contain_text("Оплата не указана")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.get_by_role("link", name="Добавить это место к сравнению").click()
+            table = page.get_by_role("table", name="Сравнение выбранных мест практики")
+            expect(table).to_contain_text("ДолговГрупп")
+            expect(table).to_contain_text("Опыт практики")
+            page.get_by_role("link", name="Умный подбор").click()
+            page.locator("#match-course").select_option("1")
+            page.locator("#match-direction").fill("Зоотехния")
+            page.get_by_role("button", name="Подобрать места").click()
+            actual = page.locator(".match-card").filter(has_text="Учёт кормов и оценка рациона")
+            expect(actual).to_contain_text("требования к курсу не указаны")
+            expect(actual.locator(".match-score")).to_contain_text("100%")
+            actual.get_by_role("link").click()
+            expect(info).to_be_visible()
+            assert not errors, errors
+            print("OK: 34 места, поиск по темам, источник в карточке, сравнение и подбор, узкий экран.")
         finally:
             browser.close()
 
@@ -330,6 +401,9 @@ def run():
             else:
                 raise RuntimeError("Учебные серверы не запустились или демоданные недоступны.")
             verify(origin, password)
+            manage("load_partner_catalog")
+            manage("load_partner_catalog")
+            verify_partner_catalog(origin)
         finally:
             for proc in reversed(procs):
                 if proc.poll() is None:

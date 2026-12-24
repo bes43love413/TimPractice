@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {defaultSelection, remainingOptions, terms, metrics} from "../src/comparisonFields.js";
+import {defaultSelection, remainingOptions, shouldShowComparisonRow, terms, metrics} from "../src/comparisonFields.js";
 
 const rows = JSON.parse(readFileSync(new URL("../../backend/catalog/fixtures/demo_catalog.json", import.meta.url)));
 const orgs = new Map(rows.filter(r=>r.model==="catalog.organization").map(r=>[r.pk, {id:r.pk, ...r.fields}]));
@@ -39,4 +39,20 @@ test("feedback uses each question's denominator, and keeps no answers distinct f
   assert.equal(mentor({had_mentor:{answered:3,yes:1,percent:33.3}}),"33,3 % (1 из 3)");
   assert.equal(value("Опубликовано отзывов")({review_count:0}),"0");
   assert.equal(value("Средняя оценка")({average_rating:null}),"Нет оценок");
+});
+
+
+test("explicit shortlist preserves order, deduplicates and ignores stale ids", ()=>{
+  assert.deepEqual(defaultSelection(places,"3,1,2"),[3,1,2]);
+  assert.deepEqual(defaultSelection(places,"2,2,1"),[2,1]);
+  assert.deepEqual(defaultSelection(places,"999,3"),[3,2]);
+  assert.deepEqual(defaultSelection(places,"bad"),[1,2]);
+});
+
+test("differences mode preserves unresolved rows and distinct unknown or zero values", ()=>{
+  assert.equal(shouldShowComparisonRow(["Гибридный","Гибридный"],true),false);
+  assert.equal(shouldShowComparisonRow(["Гибридный","Гибридный"],false),true);
+  assert.equal(shouldShowComparisonRow(["Не указана","Без оплаты (0 ₽)"],true),true);
+  assert.equal(shouldShowComparisonRow(["Загрузка…","Загрузка…"],true,true),true);
+  assert.equal(shouldShowComparisonRow(["Не удалось загрузить","Не удалось загрузить"],true,true),true);
 });

@@ -1,0 +1,83 @@
+/* Private application workspaces. Selector scope keeps catalog/reviews untouched. */
+.aw-workspace {
+  --aw-ink: #173d32; --aw-muted: #52675d; --aw-border: #d3ddd4;
+  color: var(--aw-ink);
+}
+.aw-workspace *, .aw-workspace *::after, .aw-workspace *::before {box-sizing: border-box;}
+.aw-overview {
+  border: 1px solid var(--aw-border); background: #fcfcf6; border-radius: 16px;
+  padding: clamp(16px, 2.4vw, 26px); margin: 0 0 18px;
+}
+.aw-overview-head, .aw-list-head, .aw-record-status, .aw-room-tools {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 16px;
+}
+.aw-overview-head h2, .aw-list-head h2, .aw-record h2 {margin: 0; color: var(--aw-ink);}
+.aw-overview-head p, .aw-meta, .aw-list-count {margin: 3px 0 0; color: var(--aw-muted); font-size: .88rem;}
+.aw-workspace button, .aw-workspace select {min-height: 42px;}
+.aw-workspace button:focus-visible, .aw-workspace a:focus-visible, .aw-workspace input:focus-visible,
+.aw-workspace select:focus-visible, .aw-workspace textarea:focus-visible {outline: 3px solid #377754; outline-offset: 3px;}
+.aw-workspace .aw-all, .aw-workspace .aw-utility {
+  border: 1px solid var(--aw-border); color: var(--aw-ink); background: white; border-radius: 8px;
+  padding: .5rem .8rem; font-size: .85rem; font-weight: 650;
+}
+.aw-workspace .aw-all span {margin-inline-start:.3em; font-variant-numeric:tabular-nums;}
+.aw-workspace .aw-all[aria-pressed=true] {border-color:#637b6b; background:#ecf2e7;}
+.aw-metrics {display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap:8px; margin-top:17px;}
+.aw-workspace .aw-metric {
+  display: grid; align-content: space-between; text-align: left; min-width: 0; min-height: 82px;
+  color: var(--aw-ink); border: 1px solid var(--aw-border); background: #fff; padding: 11px 13px;
+  border-radius: 9px; gap: 5px;
+}
+.aw-workspace .aw-metric:hover, .aw-workspace .aw-utility:hover {border-color: #708e78;}
+.aw-workspace .aw-metric[aria-pressed=true] {box-shadow: inset 0 0 0 1px #315d44; border-color:#315d44; background:#edf3e6;}
+.aw-metric-label {display:flex; align-items:center; gap:7px; color: var(--aw-muted); font-size: .78rem; font-weight:650;}
+.aw-metric-label i {width:8px;height:8px;flex-shrink:0; border-radius:50%; background:#4d7b85;}
+.aw-metric--returned i {background:#af7426;}
+.aw-metric--approved i {background:#588a51;}
+.aw-metric--completed i {background:#23553c;}
+.aw-metric strong {font: 700 1.65rem/1.05 system-ui, sans-serif; font-variant-numeric:tabular-nums;}
+.aw-workspace .aw-tools {
+  display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);
+  gap:12px; align-items:end; margin:0 0 15px;
+}
+.aw-tools label {display:grid; min-width:0; gap:4px; font-size:.8rem; color:var(--aw-muted); font-weight:650;}
+.aw-tools input, .aw-tools select {width:100%; min-width:0; min-height:42px; color:var(--aw-ink); font-size:.91rem; font-weight:500; background:white;}
+.aw-list-head {margin:16px 0 12px;}
+.aw-list-head h2 {font-size:1.04rem;}
+.aw-room-tools {gap:8px 14px;}
+.aw-room-tools a, .aw-next-step a, .aw-empty a {font-weight:600; color:#245d40;}
+.aw-record {
+  margin:12px 0; padding:clamp(16px,2.4vw,25px); background:#fff; border: 1px solid var(--aw-border);
+  border-radius:13px; overflow-wrap:anywhere; min-width:0;
+}
+.aw-record[data-status=returned] {border-inline-start:4px solid #ab7838;}
+.aw-record-status {justify-content:flex-start; margin:0 0 8px; gap:7px 12px;}
+.aw-number {font-size:.77rem; font-weight:700; color:var(--aw-muted); letter-spacing:.04em;}
+.aw-record-title {font-size:clamp(1.05rem,2.3vw,1.3rem);}
+.aw-record .aw-body-title {margin:16px 0 3px; font-size:.85rem; font-weight:700; color:var(--aw-muted);}
+.aw-record .user-text {margin:0;}
+.aw-record .motivation {width:100%;max-width:48rem;}
+.aw-record textarea {width:100%;} .aw-record .submit:disabled {cursor:not-allowed;}
+.aw-journey {margin-top:16px;border-block-start:1px solid #e1e9e1; padding-top:14px;}
+.aw-journey ol {padding:0; margin:0; display:flex; flex-wrap:wrap; gap:6px 12px; list-style:none;}
+.aw-journey li {display:flex;gap:6px;align-items:center;font-size:.81rem;min-width:0;}
+.aw-step-mark {display:inline-flex; align-items:center; justify-content:center; border-radius:50%; width:1.35rem; height:1.35rem; flex-shrink:0;
+  background:#f0f3ef; border:1px solid #aeb9ad; color:#546257; font-size:.7rem; font-weight:700;}
+.aw-journey .is-done .aw-step-mark {background:#e2eee0; border-color:#9bb39e; color:#274e36;}
+.aw-journey .is-current {font-weight:700;}
+.aw-journey .is-current .aw-step-mark {background:#214d3d; border-color:#214d3d; color:white;}
+.aw-journey .is-next {color:var(--aw-muted);}
+.aw-next-step {background:#f2f5ee; padding:9px 12px; margin:12px 0 0; border-radius:6px; font-size:.9rem;}
+.aw-empty {border:1px dashed #b6c7b9;background:#fafbf6;border-radius:12px;padding:24px; margin:10px 0;}
+.aw-empty h2 {font-size:1.08rem;}
+.aw-sr {position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+@media (max-width: 760px) {
+  .aw-metrics {grid-template-columns: repeat(2, minmax(0,1fr));}
+  .aw-workspace .aw-tools {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .aw-tools label:first-child {grid-column:1/-1;}
+}
+@media (max-width: 460px) {
+  .aw-workspace .aw-tools {grid-template-columns:minmax(0,1fr);}
+  .aw-metrics {gap:6px;} .aw-workspace .aw-metric {padding:9px; min-height:74px;}
+  .aw-metric-label {gap:4px; font-size:.74rem;}.aw-journey ol {display:grid;gap:6px;}
+}

@@ -91,7 +91,9 @@ class MatchingTests(TestCase):
         self.assertNotContains(response, 'private-matching')
         for r in response.json()['results']:
             self.assertEqual(set(r), {'placement', 'score_percent', 'criteria'})
-            self.assertEqual(set(r['placement']), {'id','organization','title','direction','min_course','work_format','format_label','skills','stipend_rub'})
-            self.assertEqual(set(r['placement']['organization']), {'id','name','district','description'})
+            self.assertEqual(set(r['placement']), {'id','organization','title','direction','min_course','work_format','format_label','skills','stipend_rub',
+                'requirements','pay_status','card_type','can_apply','admission_status','admission_label',
+                'admission_source','admission_checked_on','admission_valid_until'})
+            self.assertEqual(set(r['placement']['organization']), {'id','name','district','description','kind','city','website','info_source','info_checked_on'})
         self.assertEqual(self.client.post(self.path, {'course': 2}).status_code, 405)
         self.assertEqual((Application.objects.count(), Review.objects.count()), (1, 1))
