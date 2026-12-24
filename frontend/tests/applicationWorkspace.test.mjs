@@ -70,3 +70,11 @@ test("progress describes current stage, including return to editing; no dates/hi
   assert.equal(getApplicationJourney("completed").current, null);
   assert.equal(getApplicationJourney("cancelled"), null);
 });
+
+test("application transition version is absent for old servers, null for a legacy empty timeline, and latest id otherwise", async () => {
+  const {applicationVersion}=await import("../src/applicationWorkspace.js");
+  assert.deepEqual(applicationVersion({}),{});
+  assert.deepEqual(applicationVersion({history:[]}),{expected_event_id:null});
+  assert.deepEqual(applicationVersion({history:[{id:7},{id:4},{id:11}]}),{expected_event_id:11});
+  assert.deepEqual(applicationVersion({history:[{id:"bad"}]}),{});
+});

@@ -2,9 +2,10 @@ import React, {useEffect, useRef, useState} from "react";
 import {apiErrorMessage} from "./apiErrors.js";
 
 import {ApplicationOverview} from "./ApplicationOverview.jsx";
-import {APPLICATION_STAGES, STATUS_LABELS as labels, replaceQueueRow} from "./applicationWorkspace.js";
+import {APPLICATION_STAGES, STATUS_LABELS as labels, replaceQueueRow, applicationVersion} from "./applicationWorkspace.js";
 import {CuratorAnalytics, CuratorHint, CuratorMotivation, QueueSnapshot} from "./CuratorWorkspace.jsx";
 import {confirmedDecision, selectCuratorRows} from "./curatorWorkspace.js";
+import {ApplicationHistory} from "./StudentWorkspace.jsx";
 
 const queue = "/api/curator/applications/";
 const decisions = {
@@ -36,7 +37,7 @@ function Case({row, onSaved, onRefresh, onBusy, locked}) {
   const [busy, setBusy] = useState(false);
   const inflight = useRef(null);
   useEffect(() => () => inflight.current?.abort(), []);
-  function open(action) { if(!locked){choose(action); setIssue(null);} }
+  function open(action) { if(!locked){choose(action); setReason(""); setIssue(null);} }
   async function submit(event) {
     event.preventDefault();
     if (!kind || inflight.current || locked || issue?.stale || (kind === "return" && !reason.trim())) return;
@@ -47,7 +48,7 @@ function Case({row, onSaved, onRefresh, onBusy, locked}) {
       const {csrf_token} = await request("/api/auth/csrf/", {signal:ctrl.signal});
       const saved = await request(queue + row.id + "/" + kind + "/", {
         method:"POST", signal:ctrl.signal, headers:{"Content-Type":"application/json","X-CSRFToken":csrf_token},
-        body: JSON.stringify(kind === "return" ? {reason:reason.trim()} : {}),
+        body: JSON.stringify({...applicationVersion(row), ...(kind === "return" ? {reason:reason.trim()} : {comment:reason.trim()})}),
       });
       if (!confirmedDecision(saved,row,kind,reason)) throw Object.assign(new Error("Результат решения не подтверждён. Обновите список перед повторной попыткой."),{status:409});
       if (!ctrl.signal.aborted) {
@@ -69,6 +70,7 @@ function Case({row, onSaved, onRefresh, onBusy, locked}) {
     <CuratorMotivation text={row.motivation} key={row.id+":"+row.motivation}/>
     {row.status==="returned" && <aside className="return-note"><strong>Причина возврата</strong><p className="user-text">{row.return_reason}</p></aside>}
     <CuratorHint status={row.status}/>
+    <ApplicationHistory events={row.history} complete={row.history_complete}/>
     {!kind && <div className="decision-actions">
       {row.status==="submitted" && <><button className="submit" disabled={locked} onClick={()=>open("approve")}>Согласовать</button>
         <button disabled={locked} onClick={()=>open("return")}>Вернуть на доработку</button></>}
@@ -77,7 +79,9 @@ function Case({row, onSaved, onRefresh, onBusy, locked}) {
     {kind && <form className="motivation decision-form" aria-label="Решение по заявке" aria-busy={busy} onSubmit={submit}>
       {kind==="return" ? <label>Причина возврата<textarea autoFocus required rows={3} maxLength={1000} value={reason} disabled={busy || locked}
         placeholder="Что именно студенту нужно уточнить?" onChange={event=>setReason(event.target.value)}/></label>
-        : <p>{kind==="approve" ? "Согласовать выбранное место практики для этого студента?" : "Подтвердить, что студент прошёл практику в этой организации?"}</p>}
+        : <><p>{kind==="approve" ? "Согласовать выбранное место практики для этого студента?" : "Подтвердить, что студент прошёл практику в этой организации?"}</p>
+        <label>Комментарий к решению (необязательно)<textarea rows={2} maxLength={1000} value={reason} disabled={busy || locked}
+          placeholder="Комментарий для студента" onChange={event=>setReason(event.target.value)}/></label></>}
       <div className="decision-actions"><button className="submit" disabled={busy || locked || issue?.stale || (kind==="return" && !reason.trim())}>
         {busy ? "Сохраняем…" : kind==="return" ? decisions.return.label : "Да, подтвердить"}</button>
         <button type="button" disabled={busy || locked} onClick={()=>{choose(null);setIssue(null);}}>Отмена</button></div>

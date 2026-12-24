@@ -2,7 +2,7 @@ import React, {useEffect, useId, useRef, useState} from "react";
 import {apiErrorMessage} from "./apiErrors.js";
 
 import {ApplicationJourney, ApplicationOverview} from "./ApplicationOverview.jsx";
-import {STATUS_LABELS as statuses} from "./applicationWorkspace.js";
+import {STATUS_LABELS as statuses, applicationVersion} from "./applicationWorkspace.js";
 import {ApplicationHistory, StudentAccount, StudentNext} from "./StudentWorkspace.jsx";
 import {confirmedSubmission, selectStudentRows} from "./studentWorkspace.js";
 
@@ -47,7 +47,7 @@ function MotivationForm({placement, application, onSaved, onRefresh, draft, onDr
       const saved = await jsonRequest(application ? endpoint + application.id + "/resubmit/" : endpoint, {
         method:"POST", signal:controller.signal,
         headers:{"Content-Type":"application/json","X-CSRFToken":csrf_token},
-        body: JSON.stringify(application ? {motivation:value.trim()} : {placement,motivation:value.trim()}),
+        body: JSON.stringify(application ? {motivation:value.trim(),...applicationVersion(application)} : {placement,motivation:value.trim()}),
       });
       if (!confirmedSubmission(saved, {placement,application,motivation:value.trim()})) {
         throw Object.assign(new Error("Результат отправки не подтверждён. Обновите заявки перед повторной попыткой."), {status:409});
@@ -84,7 +84,7 @@ function Record({row, onSaved, onRefresh, draft, onDraft, onBusy, locked, histor
     <p className="aw-body-title">Ваша мотивация</p><p className="user-text">{row.motivation}</p>
     {row.status === "returned" && <><aside className="return-note"><strong>Причина возврата</strong><p className="user-text">{row.return_reason}</p></aside>
       <MotivationForm application={row} key={row.id+":"+row.motivation} onSaved={onSaved} onRefresh={onRefresh} draft={draft} onDraft={onDraft} onBusy={onBusy} locked={locked}/></>}
-    <ApplicationHistory events={history ?? row.history}/>
+    <ApplicationHistory events={history ?? row.history} complete={row.history_complete}/>
   </article>;
 }
 
