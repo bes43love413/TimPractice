@@ -148,7 +148,7 @@ def check_catalog_collections(browser, origin, folder=None):
         page.reload();expect(cards()).to_have_text(["Тестовая строка 7","Тестовая строка 8"])
         btn("Убрать фильтр: Город: Город тестовой фикстуры").click();expect(cards()).to_have_count(6)
         def closed(route):
-            response=route.fetch();route.fulfill(response=response,json={**response.json(),"accepts_applications":False})
+            response=route.fetch();route.fulfill(response=response,json={**response.json(),"can_apply":False})
         page.route("**/api/placements/2/",closed);go("place/2")
         expect(page.get_by_role("heading",name="Заявки на это место не принимаются")).to_be_visible()
         expect(btn("Войти и подать заявку")).to_have_count(0)

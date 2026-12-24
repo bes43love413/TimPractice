@@ -1,4 +1,4 @@
-import {emptyFilters, searchAndSort} from "./catalogState.js";
+import {canApply, emptyFilters, searchAndSort} from "./catalogState.js";
 
 export const CATALOG_KEY = "timpractice.catalogFilters.v2";
 export const PAGE_SIZE = 6;
@@ -51,8 +51,7 @@ export function catalogPayload(url, payload) {
   return payload;
 }
 export function applicationAvailability(place) {
-  if (place.reference || place.card_type === "reference") return "reference";
-  // The current server explicitly supplies can_apply. Do not show a form for closed listings.
-  if ("can_apply" in place) return place.can_apply === true && place.accepts_applications !== false ? "application" : "closed";
-  return place.accepts_applications === false || place.card_type ? "closed" : "application";
+  if (place?.reference || place?.card_type === "reference") return "reference";
+  // Only an explicit positive decision from the current API opens a form.
+  return canApply(place) ? "application" : "closed";
 }
