@@ -1,6 +1,20 @@
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models.lookups import Exact
+
+
+def return_reason_consistent():
+    # Match the whitespace accepted by Python str.strip(), using SQL TRIM.
+    whitespace = (
+        " \t\n\r\v\f\x1c\x1d\x1e\x1f\x85\xa0\u1680"
+        "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
+        "\u2028\u2029\u202f\u205f\u3000"
+    )
+    reason = models.Func("return_reason", models.Value(whitespace), function="TRIM")
+    return (models.Q(status="returned") & ~models.Q(Exact(reason, models.Value("")))) | (
+        ~models.Q(status="returned") & models.Q(return_reason="")
+    )
 
 
 class Organization(models.Model):
@@ -31,6 +45,10 @@ class Placement(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["organization", "title"], name="unique_placement_at_org"),
             models.CheckConstraint(condition=models.Q(min_course__gte=1, min_course__lte=6), name="placement_course_1_to_6"),
+            models.CheckConstraint(
+                condition=models.Q(work_format__isnull=True) | models.Q(work_format__in=["onsite", "hybrid", "remote"]),
+                name="placement_valid_work_format",
+            ),
         ]
         ordering = ["id"]
 
@@ -55,6 +73,11 @@ class Application(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["student", "placement"], name="unique_application_student_placement"),
+            models.CheckConstraint(
+                condition=models.Q(status__in=["submitted", "returned", "approved", "completed"]),
+                name="application_valid_status",
+            ),
+            models.CheckConstraint(condition=return_reason_consistent(), name="application_return_reason_consistent"),
         ]
 
     def __str__(self):
@@ -79,4 +102,13 @@ class Review(models.Model):
     return_reason = models.CharField("Причина возврата отзыва", max_length=1000, blank=True, default="")
 
     class Meta:
-        constraints = [models.CheckConstraint(condition=models.Q(rating__gte=1, rating__lte=5), name="review_rating_1_to_5")]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(rating__gte=1, rating__lte=5), name="review_rating_1_to_5"),
+            models.CheckConstraint(condition=models.Q(status__in=["pending", "published", "returned"]), name="review_valid_status"),
+            models.CheckConstraint(condition=return_reason_consistent(), name="review_return_reason_consistent"),
+            models.CheckConstraint(
+                condition=(models.Q(stayed_employed__isnull=True) | models.Q(stayed_employed=False)
+                           | models.Q(offered_employment__isnull=True) | models.Q(offered_employment=True)),
+                name="review_employment_consistent",
+            ),
+        ]
