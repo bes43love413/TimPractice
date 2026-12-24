@@ -373,8 +373,7 @@ def run():
         def manage(*args):
             subprocess.run([python, "manage.py", *args], cwd=backend, env=env, stdout=subprocess.DEVNULL, check=True)
         manage("migrate", "--noinput")
-        manage("loaddata", "demo_catalog")
-        manage("demo_accounts")
+        manage("seed_demo")
         manage("shell", "-c", "import os; from django.contrib.auth import get_user_model; "
                "users = get_user_model().objects.filter(username__in=['demo_student','demo_curator']); "
                "[(u.set_password(os.environ['QA_PASSWORD']), u.save()) for u in users]")
