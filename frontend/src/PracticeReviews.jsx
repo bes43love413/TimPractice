@@ -1,6 +1,6 @@
-import React, {useCallback, useEffect, useRef, useState} from "react";
-import {blanks, numberRu, questions, reviewPayload, statuses, validId} from "./reviewFields.js";
-import {paymentInsight, publicRows, questionInsight, ratingDistribution, ratingScale, rowsWithRating} from "./reviewInsights.js";
+import React, {useCallback, useEffect, useId, useRef, useState} from "react";
+import {blanks, numberRu, questions, ratingChoices, ratingDescription, reviewPayload, reviewStatusHelp, statuses, validId} from "./reviewFields.js";
+import {arrangePublicRows, checkedStats, paymentInsight, publicRows, questionInsight, ratingDistribution, ratingScale} from "./reviewInsights.js";
 import {list, object, post} from "./reviewsApi.js";
 import "./practice-reviews.css";
 
@@ -43,7 +43,7 @@ function useAction() {
 function LoadState({resource}) {
   if (resource.error) return <div><p role="alert">{resource.error}</p>
     <button type="button" onClick={resource.refresh}>Повторить загрузку</button></div>;
-  return <p role="status">Загружаем данные…</p>;
+  return <div className="rv-loading" role="status"><span aria-hidden="true"/>Загружаем данные…</div>;
 }
 
 function Summary({row}) {
@@ -59,6 +59,9 @@ function ReviewForm({application, row, onSaved, onBack}) {
   const [form, set] = useState(() => blanks(row));
   const [validation, setValidation] = useState("");
   const act = useAction();
+  const ratingHelp = useId(), taskHelp = useId(), payHelp = useId();
+  const errorArea = useRef(null);
+  useEffect(() => { if (validation || act.error) errorArea.current?.focus(); }, [validation, act.error]);
   const field = key => ({value: form[key], onChange: e => {
     set({...form, [key]: e.target.value}); setValidation("");
   }});
@@ -74,14 +77,17 @@ function ReviewForm({application, row, onSaved, onBack}) {
   return <form className="rv-form" aria-label="Анкета о практике" onSubmit={submit} aria-busy={act.busy}>
     <fieldset disabled={act.busy}><legend>{row ? "Исправить отзыв" : "Новый отзыв"}</legend>
       <p className="subtle">Обязательны только оценка и описание задач. После проверки текст будет виден без имени автора. Не указывайте контакты и чужие личные данные.</p>
-      <label>Общая оценка<select required {...field("rating")}><option value="">Выберите оценку</option>
-        {[1,2,3,4,5].map(x => <option key={x} value={x}>{x} из 5</option>)}</select></label>
-      <label>Какие задачи вы выполняли?<textarea rows={3} required maxLength={2000} {...field("tasks")}/></label>
-      <label>Фактическая оплата в месяц, ₽<input type="text" inputMode="numeric" placeholder="Например, 25000" {...field("actual_pay_rub")}/></label>
-      <p className="subtle">Если практика была неоплачиваемой, укажите 0. Если не хотите отвечать, оставьте поле пустым.</p>
+      <div className="rv-rating-entry"><label>Общая оценка<select required autoFocus aria-describedby={ratingHelp} {...field("rating")}><option value="">Выберите оценку</option>
+        {ratingChoices.map(([n, title]) => <option key={n} value={n}>{n} из 5 — {title}</option>)}</select></label>
+        <div className="rv-rating-scale" aria-hidden="true">{ratingChoices.map(([n]) => <span className={Number(form.rating) >= n ? "chosen" : ""} key={n}>{n}</span>)}</div>
+        <p className="rv-note" id={ratingHelp} aria-live="polite">{ratingDescription(form.rating)}</p></div>
+      <label>Какие задачи вы выполняли?<textarea rows={4} required maxLength={2000} aria-describedby={taskHelp} {...field("tasks")}/></label>
+      <div className="rv-task-hint" id={taskHelp}><span>Расскажите о конкретной работе, инструментах и навыках.</span><span>{form.tasks.length} / 2000</span></div>
+      <label>Фактическая оплата в месяц, ₽<input type="text" inputMode="numeric" placeholder="Например, 25000" aria-describedby={payHelp} {...field("actual_pay_rub")}/></label>
+      <p className="subtle" id={payHelp}>Если практика была неоплачиваемой, укажите 0. Если не хотите отвечать, оставьте поле пустым.</p>
       <div className="rv-fields">{questions.map(([key,title]) => <label key={key}>{title}
         <select {...field(key)}><option value="">Без ответа</option><option value="yes">Да</option><option value="no">Нет</option></select></label>)}</div>
-      {(validation || act.error) && <p className="form-error" role="alert">{validation || act.error}</p>}
+      {(validation || act.error) && <p className="form-error" role="alert" ref={errorArea} tabIndex={-1}>{validation || act.error}</p>}
       <div className="rv-actions"><button className="submit" type="submit">{act.busy ? "Отправляем…" : row ? "Отправить повторно" : "Отправить отзыв"}</button>
         <button type="button" onClick={onBack}>Закрыть анкету</button></div>
     </fieldset></form>;
@@ -89,12 +95,18 @@ function ReviewForm({application, row, onSaved, onBack}) {
 
 function StudentCard({app, row, onSaved}) {
   const [open, setOpen] = useState(false);
+  const openButton = useRef(null), previousOpen = useRef(false);
+  useEffect(() => {
+    if (previousOpen.current && !open) openButton.current?.focus();
+    previousOpen.current = open;
+  }, [open]);
   return <article className="rv-card">
     <div className="rv-heading"><h3>{app.placement_title}</h3>
       <span className={"status-badge " + (row?.status || "")}>{row ? statuses[row.status] || row.status : "Отзыва пока нет"}</span></div>
+    {row && reviewStatusHelp[row.status] && <p className="rv-status-help">{reviewStatusHelp[row.status]}</p>}
     {row?.status === "returned" && <aside className="return-note"><strong>Комментарий куратора</strong><p className="user-text">{row.return_reason}</p></aside>}
     {row && !open && <details><summary>Посмотреть свой отзыв</summary><Summary row={row}/></details>}
-    {!open && (!row || row.status === "returned") && <button type="button" onClick={() => setOpen(true)}>{row ? "Исправить отзыв" : "Оставить отзыв"}</button>}
+    {!open && (!row || row.status === "returned") && <button type="button" ref={openButton} onClick={() => setOpen(true)}>{row ? "Исправить отзыв" : "Оставить отзыв"}</button>}
     {open && <ReviewForm application={app} row={row} onSaved={() => {setOpen(false); onSaved();}} onBack={() => setOpen(false)}/>}
   </article>;
 }
@@ -123,6 +135,12 @@ export function StudentReviews({session}) {
 function ModerateCard({row, onSaved}) {
   const [returning, setReturning] = useState(false);
   const [reason, setReason] = useState("");
+  const reasonHelp = useId();
+  const returnButton = useRef(null), previousReturning = useRef(false);
+  useEffect(() => {
+    if (previousReturning.current && !returning) returnButton.current?.focus();
+    previousReturning.current = returning;
+  }, [returning]);
   const act = useAction();
   function moderate(action) {
     if (action === "return" && !reason.trim()) return;
@@ -131,12 +149,14 @@ function ModerateCard({row, onSaved}) {
   }
   return <article className="rv-card"><div className="rv-heading"><h3>{row.placement_title}</h3><span className="status-badge">Отзыв №{row.id}</span></div>
     <Summary row={row}/>
+    <p className="rv-status-help">Проверьте описание: после публикации в каталоге будут доступны только текст и оценка. Контакты и личные данные в тексте нужно убрать до публикации.</p>
     {returning ? <form className="rv-form" onSubmit={e => {e.preventDefault(); moderate("return");}}>
-      <label>Причина возврата<textarea rows={2} maxLength={1000} required disabled={act.busy} value={reason} onChange={e => setReason(e.target.value)}/></label>
+      <label>Причина возврата<textarea rows={3} maxLength={1000} required autoFocus aria-describedby={reasonHelp} disabled={act.busy} value={reason} onChange={e => setReason(e.target.value)}/></label>
+      <div id={reasonHelp} className="rv-task-hint"><span>Что именно студенту следует изменить?</span><span>{reason.length} / 1000</span></div>
       <div className="rv-actions"><button className="submit" disabled={!reason.trim() || act.busy}>Подтвердить возврат</button>
         <button type="button" disabled={act.busy} onClick={() => setReturning(false)}>Отмена</button></div>
     </form> : <div className="rv-actions"><button type="button" disabled={act.busy} className="submit" onClick={() => moderate("publish")}>Опубликовать отзыв</button>
-      <button type="button" disabled={act.busy} onClick={() => setReturning(true)}>Вернуть на доработку</button></div>}
+      <button ref={returnButton} type="button" disabled={act.busy} onClick={() => setReturning(true)}>Вернуть на доработку</button></div>}
     {act.error && <p role="alert" className="form-error">{act.error}</p>}
   </article>;
 }
@@ -157,18 +177,18 @@ export function CuratorReviews({session}) {
 }
 
 function RatingOverview({stats, rows}) {
-  const pay = paymentInsight(stats.average_pay_rub, stats.pay_answer_count);
+  const pay = stats && paymentInsight(stats.average_pay_rub, stats.pay_answer_count);
   return <div className="rv-overview">
     <div className="rv-average"><p>Средняя оценка</p>
-      <strong>{stats.average_rating == null ? "Нет данных" : numberRu(stats.average_rating)}{stats.average_rating != null && <small> / 5</small>}</strong>
+      <strong>{!stats || stats.average_rating == null ? "Нет данных" : numberRu(stats.average_rating)}{stats?.average_rating != null && <small> / 5</small>}</strong>
       <p>По опубликованным отзывам</p></div>
     <div className="rv-distribution"><h3>Как распределились оценки</h3>
-      <ul>{ratingDistribution(rows).map(({rating, count, share}) => <li key={rating}
+      {rows ? rows.length ? <ul>{ratingDistribution(rows).map(({rating, count, share}) => <li key={rating}
         aria-label={"Оценка " + rating + " из 5, отзывов: " + count}>
         <span aria-hidden="true">{rating} <span className="rv-star">★</span></span>
         <span className="rv-track" aria-hidden="true"><i style={{width: share + "%"}}/></span>
-        <span aria-hidden="true">{count}</span></li>)}</ul></div>
-    <div className="rv-pay"><p>Средняя оплата в месяц</p><strong>{pay.value}</strong><p>{pay.note}</p></div>
+        <span aria-hidden="true">{count}</span></li>)}</ul> : <p className="rv-note">Нет оценок</p> : <p className="rv-note">Список оценок не загрузился</p>}</div>
+    <div className="rv-pay"><p>Средняя оплата в месяц</p><strong>{pay?.value || "Нет данных"}</strong><p>{pay?.note || "Суммы не загрузились."}</p></div>
   </div>;
 }
 
@@ -188,12 +208,16 @@ function QuestionsOverview({stats}) {
 
 function PublicTexts({rows}) {
   const [rating, setRating] = useState("");
-  const displayed = rowsWithRating(rows, rating);
+  const [sort, setSort] = useState("default");
+  const displayed = arrangePublicRows(rows, rating, sort);
   return <section className="rv-texts" aria-label="Опубликованные тексты отзывов">
     <div className="rv-heading"><h3>Что делали на практике</h3>
-      <label className="rv-rating-filter">Оценка в отзыве
+      <div className="rv-text-controls"><label className="rv-rating-filter">Оценка в отзыве
         <select value={rating} onChange={event => setRating(event.target.value)}><option value="">Все оценки</option>
-          {ratingScale.map(n => <option key={n} value={n}>{n} из 5</option>)}</select></label></div>
+          {ratingScale.map(n => <option key={n} value={n}>{n} из 5</option>)}</select></label>
+      <label className="rv-rating-filter">Порядок отзывов
+        <select value={sort} onChange={event => setSort(event.target.value)}>
+          <option value="default">Как в каталоге</option><option value="highest">С высокой оценки</option><option value="lowest">С низкой оценки</option></select></label></div></div>
     <p className="rv-note" aria-live="polite">{rating ? "Отзывов с выбранной оценкой: " + displayed.length + ". Сводка выше учитывает все опубликованные отзывы." : "Тексты опубликованы без имён студентов."}</p>
     {displayed.length ? displayed.map((row, i) => <article key={i} className="rv-public-row">
       <p className="rv-score"><span aria-hidden="true">★ </span>Оценка: {row.rating} из 5</p>
@@ -204,19 +228,22 @@ function PublicTexts({rows}) {
 
 function PublicFeedback({base, scopeTitle}) {
   const load = useCallback(async signal => {
-    const [stats, raw] = await Promise.all([object(base + "stats/", signal), list(base + "reviews/", signal)]);
-    return {stats, reviews: publicRows(raw)};
+    const [stats, raw] = await Promise.allSettled([object(base + "stats/", signal).then(checkedStats), list(base + "reviews/", signal).then(publicRows)]);
+    if (stats.status === "rejected" && raw.status === "rejected") throw stats.reason;
+    return {stats: stats.status === "fulfilled" ? stats.value : null, reviews: raw.status === "fulfilled" ? raw.value : null};
   }, [base]);
   const resource = useLoad(load);
   if (!resource.data) return <LoadState resource={resource}/>;
   const {stats, reviews} = resource.data;
-  if (!stats.review_count && !reviews.length) return <div className="rv-empty" role="status"><h3>Здесь пока нет опубликованных отзывов</h3>
+  if (stats?.review_count === 0 && reviews?.length === 0) return <div className="rv-empty" role="status"><h3>Здесь пока нет опубликованных отзывов</h3>
     <p>Когда куратор проверит первый отзыв, здесь появятся опыт студентов и статистика. Отсутствие оценок не означает низкий балл.</p></div>;
   return <>
-    <p className="rv-count">{scopeTitle} · Опубликовано отзывов: <b>{stats.review_count}</b></p>
+    <p className="rv-count">{scopeTitle} · Опубликовано отзывов: <b>{stats?.review_count ?? reviews?.length ?? "Нет данных"}</b></p>
+    {(!stats || !reviews || stats.review_count !== reviews.length) && <div className="rv-partial" role="status"><p>{!stats ? "Сводка по ответам недоступна. Ниже показаны загруженные тексты." : !reviews ? "Не загрузились отдельные отзывы. Сводка сохраняется." : "Сводка и список получены в разное время. Обновите, чтобы сверить количество отзывов."}</p>
+      <button type="button" onClick={resource.refresh}>Повторить загрузку</button></div>}
     <RatingOverview stats={stats} rows={reviews}/>
-    <QuestionsOverview stats={stats}/>
-    <PublicTexts rows={reviews}/>
+    {stats && <QuestionsOverview stats={stats}/>}
+    {reviews && <PublicTexts rows={reviews}/> }
   </>;
 }
 function PublicBoard({organizationId, placementId}) {

@@ -65,7 +65,10 @@ export function buildMatchQuery(values) {
   }
   if (skills.length) query.set('skills', skills.join(', '));
 
-  if (values.work_format) query.set('work_format', values.work_format);
+  if (values.work_format) {
+    if (!Object.hasOwn(formatNames, values.work_format)) throw Error('Выберите формат из списка.');
+    query.set('work_format', values.work_format);
+  }
   const pay = values.min_stipend_rub.trim();
   if (pay !== '') {
     if (!/^[0-9]{1,10}$/.test(pay) || Number(pay) > 2147483647) {
@@ -81,9 +84,45 @@ export function matchResponse(data) {
       !Number.isInteger(data.excluded_by_course) || data.excluded_by_course < 0 ||
       data.eligible_count !== data.results.length ||
       data.results.some(row => !Number.isInteger(row?.placement?.id) || !row.placement.organization ||
-        !Array.isArray(row.criteria) || row.criteria.some(criterion => !criterion || !Number.isFinite(criterion.weight)) ||
+        !Array.isArray(row.criteria) || row.criteria.some(criterion => !criterion || !Number.isFinite(criterion.weight) || criterion.weight <= 0 ||
+          typeof criterion.key !== 'string' || typeof criterion.label !== 'string' || typeof criterion.explanation !== 'string' ||
+          !['matched', 'partial', 'unmatched', 'unknown'].includes(criterion.status)) ||
         (row.score_percent !== null && (!Number.isInteger(row.score_percent) || row.score_percent < 0 || row.score_percent > 100)))) {
     throw Error('Каталог вернул неполные данные. Повторите подбор.');
   }
   return data;
 }
+
+// Saving preferences is explicit and limited to the current tab. Never store an assessment.
+const templateKey = 'timpractice.match.template.v1';
+export function readTemplate(storage) {
+  try {
+    const raw = storage.getItem(templateKey);
+    if (!raw) return null;
+    const candidate = JSON.parse(raw);
+    if (!candidate || candidate.version !== 1 || typeof candidate.values !== 'object' || !candidate.values) return null;
+    const values = initialPreferences();
+    for (const key of Object.keys(values)) {
+      if (typeof candidate.values[key] !== 'string') return null;
+      values[key] = candidate.values[key];
+    }
+    buildMatchQuery(values);
+    return values;
+  } catch {
+    return null;
+  }
+}
+export function writeTemplate(storage, input) {
+  buildMatchQuery(input);
+  const values = Object.fromEntries(Object.keys(initialPreferences()).map(key => [key, input[key]]));
+  storage.setItem(templateKey, JSON.stringify({version: 1, values}));
+  return values;
+}
+export function removeTemplate(storage) {
+  storage.removeItem(templateKey);
+}
+export const equalPreferences = (first, second) =>
+  Boolean(first && second && Object.keys(emptyPreferences).every(key => first[key] === second[key]));
+
+export const shownResults = (response, showMatched) => (response?.results ?? [])
+  .filter(row => !showMatched || (row.score_percent !== null && row.score_percent > 0));

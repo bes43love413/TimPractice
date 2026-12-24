@@ -74,3 +74,23 @@
   .placement-match .match-fields { gap:13px; }
   .placement-match .match-choices button { min-height:36px; }
 }
+/* Focus and small-screen controls are deliberately local to matching. */
+.placement-match :is(a,button,input,select,summary):focus-visible { outline:3px solid #347a49; outline-offset:3px; }
+.placement-match .match-guide summary:focus-visible { outline-color:#dbeaa8; }
+.placement-match .match-chosen,.placement-match .match-highlights { display:flex; flex-wrap:wrap; gap:5px 7px; }
+.placement-match .match-chosen button { min-height:40px; font-size:.82rem; padding:4px 9px; color:#204834; background:#e9f2df; font-weight:650; overflow-wrap:anywhere; text-align:left; }
+.placement-match .match-chosen button span { margin-left:3px; font-size:1.04rem; }
+.placement-match .match-highlights { margin-top:12px; }
+.placement-match .match-choice { min-height:40px; }
+.placement-match .match-filter { display:flex; align-items:center; gap:10px; padding:10px 0; font-size:.9rem; font-weight:650; width:fit-content; cursor:pointer; }
+.placement-match .match-filter input { width:20px; height:20px; flex:none; accent-color:#28573c; }
+.placement-match .match-filter small { color:#526558; font-weight:500; }
+.placement-match .match-template { margin-top:14px; padding-top:13px; border-top:1px solid var(--match-rule); }
+.placement-match .match-template p { margin:8px 0 0; color:var(--match-muted); font-size:.83rem; }
+.placement-match .match-template p:empty { display:none; }
+.placement-match .match-template-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.placement-match .match-template-actions button { min-height:42px; font-size:.83rem; max-width:100%; overflow-wrap:anywhere; }
+.placement-match .match-idle { background:#f0f3e9; padding:14px 18px; border:1px solid var(--match-rule); border-radius:12px; }
+.placement-match .match-idle h2 { font-size:1.1rem; }
+.placement-match .match-idle p { margin-bottom:0; color:var(--match-muted); }
+.placement-match .match-empty button { min-height:42px; color:#244e37; font-weight:650; }

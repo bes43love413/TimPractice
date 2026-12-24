@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from "react";
+import React, {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {apiErrorMessage} from "./apiErrors.js";
 
 async function authRequest(path, options = {}) {
@@ -24,6 +24,8 @@ const roleNames = {student:"Студент", curator:"Куратор"};
 export default function AuthPanel({session, setSession, open, onOpen, onClose, afterLogin}) {
   const [busy, setBusy] = useState(false);
   const dialog = useRef(null);
+  const guestButton = useRef(null);
+  const focusAfterSignOut = useRef(false);
   const [error,setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
@@ -41,6 +43,12 @@ export default function AuthPanel({session, setSession, open, onOpen, onClose, a
       node.querySelector('[name="username"]')?.focus();
     } else if (!open && node.open) node.close();
   }, [open, session?.authenticated]);
+  useLayoutEffect(() => {
+    if (!session?.authenticated && focusAfterSignOut.current && guestButton.current) {
+      focusAfterSignOut.current = false;
+      guestButton.current.focus({preventScroll:true});
+    }
+  }, [session?.authenticated]);
   function close() {
     dialog.current?.close();
     onClose();
@@ -70,7 +78,9 @@ export default function AuthPanel({session, setSession, open, onOpen, onClose, a
     setError("");
     setBusy(true);
     try {
-      setSession(await changeSession("logout"));
+      const next = await changeSession("logout");
+      focusAfterSignOut.current = !next.authenticated;
+      setSession(next);
     } catch (error) {
       setError(error instanceof TypeError ? "Сервер не отвечает." : error.message);
     } finally {
@@ -86,7 +96,7 @@ export default function AuthPanel({session, setSession, open, onOpen, onClose, a
   </div>;
 
   return <div className="auth" role="group" aria-label="Учётная запись">
-    <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={onOpen}>Вход</button>
+    <button ref={guestButton} type="button" aria-haspopup="dialog" aria-expanded={open} onClick={onOpen}>Вход</button>
     <dialog ref={dialog} className="cat-login-dialog" aria-labelledby="cat-login-title" onCancel={event=>{event.preventDefault(); close();}} onClick={event=>{if(event.target===event.currentTarget) close();}}>
       <div className="cat-login-body">
         <div className="cat-login-head"><p className="cat-kicker">TimPractice</p><button className="cat-dialog-close" type="button" aria-label="Закрыть окно входа" onClick={close}>×</button></div>

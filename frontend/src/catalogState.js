@@ -1,5 +1,5 @@
 export const favoriteKey = "timpractice.favorites.v1";
-export const emptyFilters = {query:"", format:"", course:"", payment:"", sort:"catalog"};
+export const emptyFilters = {query:"", format:"", course:"", payment:"", sort:"catalog", direction:"", district:"", city:"", page:1};
 const collator = new Intl.Collator("ru", {sensitivity:"base", numeric:true});
 const rubles = new Intl.NumberFormat("ru-RU");
 const stars = new Intl.NumberFormat("ru-RU", {maximumFractionDigits:1});
@@ -43,7 +43,7 @@ function descendingKnown(a, b) {
 export function searchAndSort(places, query, sort) {
   const words = normalize(query).split(/[\s,]+/u).filter(Boolean);
   const result = places.filter(place => {
-    const fields = [place.title, place.organization?.name, place.organization?.district, place.organization?.city, place.direction, place.skills, place.requirements].map(normalize);
+    const fields = [place.title, place.organization?.name, place.organization?.district, place.organization?.city, place.city, place.direction, place.skills, place.requirements].map(normalize);
     return words.every(word => fields.some(field => field.includes(word)));
   });
   if (sort === "title") result.sort((a,b) => collator.compare(a.title, b.title));

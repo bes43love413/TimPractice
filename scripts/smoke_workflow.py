@@ -29,6 +29,7 @@ from urllib.request import urlopen
 
 from playwright.sync_api import expect, sync_playwright
 from check_catalog_experience import check_catalog_experience
+from check_home_navigation import check_home_navigation, navigate_section
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -193,6 +194,7 @@ def verify(origin, password):
             errors = []
             for page in (student, curator, guest):
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
+            check_home_navigation(browser, origin, password)
             check_catalog_experience(browser, origin, password)
             check_catalog_search(guest, origin)
             check_comparison_return(guest, origin, login)
@@ -202,7 +204,7 @@ def verify(origin, password):
             expect(student.get_by_text("Войдите как студент, чтобы увидеть свои отзывы.")).to_be_visible()
             login(student, "demo_student")
             expect(student.get_by_role("heading", name="Мои отзывы")).to_be_visible()
-            student.get_by_role("link", name="Умный подбор").click()
+            navigate_section(student, "Умный подбор")
             expect(student.locator("#match-course")).to_have_value("")
             expect(student.locator(".match-card")).to_have_count(0)
             curator.goto(origin + "/#curator/applications")
@@ -211,7 +213,7 @@ def verify(origin, password):
             guest.goto(origin + "/#place/1")
             expect(guest.get_by_role("link", name="Все места практики")).to_have_attribute("href", "#catalog")
 
-            student.get_by_role("link", name="Каталог практики").click()
+            navigate_section(student, "Каталог практики")
             student.get_by_role("link", name="Ассистент в агрохимической лаборатории").click()
             student.get_by_label("Мотивация", exact=True).fill("Хочу исследовать почвенные пробы.")
             btn(student, "Подать заявку").click()
@@ -242,7 +244,7 @@ def verify(origin, password):
             apps = student.request.get(origin + "/api/applications/").json()
             assert len(apps) == 1 and (apps[0]["id"], apps[0]["status"]) == (application_id, "completed")
 
-            student.get_by_role("link", name="Мои отзывы").click()
+            navigate_section(student, "Мои отзывы")
             btn(student, "Оставить отзыв").click()
             student.get_by_label("Общая оценка").select_option("5")
             student.get_by_label("Какие задачи вы выполняли?").fill("Отбирал почвенные пробы.")
@@ -253,18 +255,24 @@ def verify(origin, password):
             review = student.request.get(origin + "/api/reviews/").json()[0]
             paths = [origin + "/api/placements/1/", origin + "/api/organizations/1/"]
 
-            def still_private():
+            def still_private(*hidden_texts):
                 for path in paths:
                     assert guest.request.get(path + "stats/").json()["review_count"] == 0
                     assert guest.request.get(path + "reviews/").json() == []
+                # A cached page must not be mistaken for a fresh public result.
+                guest.reload()
+                feedback = guest.get_by_role("region", name="Опыт студентов")
+                expect(feedback.get_by_role("heading", name="Здесь пока нет опубликованных отзывов")).to_be_visible()
+                for text in hidden_texts:
+                    expect(feedback.get_by_text(text, exact=True)).to_have_count(0)
 
-            still_private()
+            still_private("Отбирал почвенные пробы.")
             curator.get_by_role("link", name="Модерация отзывов").click()
             btn(curator, "Вернуть на доработку").click()
             curator.get_by_label("Причина возврата").fill("Опишите также обработку результатов.")
             btn(curator, "Подтвердить возврат").click()
             expect(curator.get_by_text("Отзыв возвращён студенту с комментарием.")).to_be_visible()
-            still_private()
+            still_private("Отбирал почвенные пробы.", "Опишите также обработку результатов.")
             btn(student, "Обновить отзывы").click()
             expect(student.get_by_text("Опишите также обработку результатов.")).to_be_visible()
             btn(student, "Исправить отзыв").click()
@@ -274,6 +282,7 @@ def verify(origin, password):
             expect(student.get_by_text("Отзыв отправлен куратору на проверку.")).to_be_visible()
             edited = student.request.get(origin + "/api/reviews/").json()
             assert len(edited) == 1 and (edited[0]["id"], edited[0]["status"]) == (review["id"], "pending")
+            still_private(final, "Опишите также обработку результатов.")
             btn(curator, "Обновить очередь").click()
             expect(curator.get_by_text(final)).to_be_visible()
             btn(curator, "Опубликовать отзыв").click()
@@ -287,6 +296,15 @@ def verify(origin, password):
                 assert not set(rows[0]) & {"student", "username", "student_username", "application", "return_reason"}
             guest.reload()
             expect(guest.get_by_text(final)).to_be_visible()
+            public = guest.get_by_role("region", name="Опыт студентов")
+            expect(public.get_by_text("Опишите также обработку результатов.", exact=True)).to_have_count(0)
+            expect(public.get_by_text("demo_student", exact=True)).to_have_count(0)
+            public.get_by_role("combobox", name="Оценка в отзыве").select_option("1")
+            expect(public.get_by_text(final, exact=True)).to_have_count(0)
+            expect(public.get_by_role("button", name="Показать все отзывы")).to_be_visible()
+            expect(public.locator(".rv-count")).to_contain_text("Опубликовано отзывов: 1")
+            public.get_by_role("button", name="Показать все отзывы").click()
+            expect(public.get_by_text(final, exact=True)).to_be_visible()
             capture(guest, "08-published-review")
             btn(guest, "Вся организация").click()
             expect(guest.locator(".rv-count")).to_have_text("Организация · Опубликовано отзывов: 1")
@@ -296,7 +314,7 @@ def verify(origin, password):
             btn(student, "Выйти").click()
             expect(student.get_by_text("Войдите как студент, чтобы увидеть свои отзывы.")).to_be_visible()
             assert not errors, errors
-            print("OK: возврат и повторная подача заявки и отзыва, согласование, публикация, статистика, выход.")
+            print("OK: заявка и отзыв прошли возврат и повторную подачу; до публикации отзыв скрыт и в API, и в гостевом интерфейсе; фильтр оценок не меняет статистику; выход.")
         finally:
             browser.close()
 
@@ -309,16 +327,17 @@ def verify_partner_catalog(origin):
             errors = []
             page.on("pageerror", lambda exc: errors.append(str(exc)))
             page.goto(origin + "/#catalog")
-            expect(page.locator("article.card")).to_have_count(34)
+            expect(page.get_by_text("Найдено мест: 34", exact=False)).to_be_visible()
+            expect(page.locator("article.card")).to_have_count(6)
             search = page.get_by_role("searchbox", name="Поиск по каталогу")
             search.fill("кормов 1С")
             card = page.locator("article.card")
             expect(card).to_have_count(1)
             expect(card).to_contain_text("ДолговГрупп")
-            card.get_by_role("link").click()
+            card.get_by_role("heading").get_by_role("link").click()
             info = page.get_by_role("region", name="Сведения о практике")
             expect(info).to_contain_text("Открытый набор не подтверждён")
-            expect(info.get_by_role("link")).to_have_attribute("href", "https://www.timacad.ru/stati/studenty-timiriazevki-prokhodiat-praktiku-na-predpriiatiiakh-rossii")
+            expect(info.get_by_role("link").first).to_have_attribute("href", "https://www.timacad.ru/stati/studenty-timiriazevki-prokhodiat-praktiku-na-predpriiatiiakh-rossii")
             expect(page.get_by_role("button", name="Подать заявку")).to_have_count(0)
             expect(page.get_by_role("button", name="Подача заявки недоступна")).to_be_disabled()
             details = page.locator("article.cat-detail dl")
@@ -329,7 +348,7 @@ def verify_partner_catalog(origin):
             table = page.get_by_role("table", name="Сравнение выбранных мест практики")
             expect(table).to_contain_text("ДолговГрупп")
             expect(table).to_contain_text("Опыт практики")
-            page.get_by_role("link", name="Умный подбор").click()
+            navigate_section(page, "Умный подбор")
             page.locator("#match-course").select_option("1")
             page.locator("#match-direction").fill("Зоотехния")
             page.get_by_role("button", name="Подобрать места").click()
@@ -344,7 +363,7 @@ def verify_partner_catalog(origin):
             browser.close()
 
 
-def run():
+def run(scenario=verify):
     frontend = ROOT / "frontend"
     vite = frontend / "node_modules/vite/bin/vite.js"
     node = shutil.which("node")
@@ -399,10 +418,11 @@ def run():
                 time.sleep(.15)
             else:
                 raise RuntimeError("Учебные серверы не запустились или демоданные недоступны.")
-            verify(origin, password)
-            manage("load_partner_catalog")
-            manage("load_partner_catalog")
-            verify_partner_catalog(origin)
+            scenario(origin, password)
+            if scenario is verify:
+                manage("load_partner_catalog")
+                manage("load_partner_catalog")
+                verify_partner_catalog(origin)
         finally:
             for proc in reversed(procs):
                 if proc.poll() is None:
