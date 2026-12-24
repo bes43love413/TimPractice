@@ -61,7 +61,8 @@ class ReviewQuestionStatisticsTests(TestCase):
         )
         return Review.objects.create(
             application=application, rating=4, tasks="Измерение проб",
-            status=status, **dict(zip(self.questions, answers)),
+            status=status, return_reason="Уточните описание" if status == Review.Status.RETURNED else "",
+            **dict(zip(self.questions, answers)),
         )
 
     def check_questions(self, scope, pk, expected_count, expected_answers):

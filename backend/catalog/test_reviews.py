@@ -36,6 +36,7 @@ class ReviewFlowTests(TestCase):
         self.client.force_login(self.student)
         for stage in (Application.Status.APPROVED, Application.Status.RETURNED, Application.Status.SUBMITTED):
             self.app.status = stage
+            self.app.return_reason = "Уточните описание" if stage == Application.Status.RETURNED else ""
             self.app.save()
             self.assertEqual(self.create().status_code, 409)
         self.assertEqual(Review.objects.count(), 0)
@@ -136,7 +137,8 @@ class ReviewFlowTests(TestCase):
             user = get_user_model().objects.create_user(username=username)
             app = Application.objects.create(student=user, placement_id=placement, status="completed", motivation="Учёт")
             return Review.objects.create(application=app, rating=rating, tasks="Учёт", status=stage,
-                                         actual_pay_rub=pay, had_mentor=mentor)
+                                         actual_pay_rub=pay, had_mentor=mentor,
+                                         return_reason="Уточните описание" if stage == "returned" else "")
 
         for scope in ("placement", "organization"):
             self.assertEqual(self.client.get(reverse(f"{scope}-stats", args=[999])).status_code, 404)
