@@ -89,3 +89,23 @@ test('unknown scoring reason must not produce an unsupported UI interpretation',
   assert.doesNotThrow(() => matchResponse(response));
   assert.throws(() => matchResponse({...response,results:[{...entry,criteria:[{...entry.criteria[0],status:'imaginary'}]}]}));
 });
+
+test('database profile round-trips empty fields, normalized labels and explicit zero', async () => {
+  const {profilePayload, profileValues} = await import('../src/matchPreferences.js');
+  const empty = {course:null,direction:'',skills:[],interests:[],work_format:null,min_stipend_rub:null};
+  assert.deepEqual(profilePayload(profileValues(empty)),empty);
+  const input = prefs({skills:' SQL, sql, Python ',interests:' GIS, GIS, Data analysis ',min_stipend_rub:'0'});
+  const saved = {course:2,direction:'',skills:['SQL','Python'],interests:['GIS','Data analysis'],work_format:null,min_stipend_rub:0};
+  assert.deepEqual(profilePayload(input),saved);
+  assert.deepEqual(profilePayload(profileValues(saved)),saved);
+  assert.equal(buildMatchQuery(input).get('interests'),'GIS, Data analysis');
+  assert.equal(buildMatchQuery(profileValues(saved)).get('min_stipend_rub'),'0');
+  assert.throws(()=>profileValues({...empty,skills:'SQL'}));
+  assert.throws(()=>profilePayload(prefs({interests:'x'.repeat(81)})));
+});
+
+test('older local guest preference templates load with empty interests', async () => {
+  const {readTemplate} = await import('../src/matchPreferences.js');
+  const {interests, ...legacy} = prefs({skills:'SQL'});
+  assert.deepEqual(readTemplate({getItem:()=>JSON.stringify({version:1,values:legacy})}), {...legacy,interests:''});
+});

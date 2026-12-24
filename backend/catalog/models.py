@@ -7,6 +7,8 @@ from django.db import models
 from django.db.models.lookups import Exact
 from django.utils import timezone
 
+from .preferences import validate_labels
+
 
 validate_web_url = URLValidator(schemes=["http", "https"])
 
@@ -284,3 +286,46 @@ class Review(models.Model):
                 name="review_employment_consistent",
             ),
         ]
+
+
+class StudentProfile(models.Model):
+    """Private preferences; an empty record is not a completed profile."""
+    student = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                   related_name="practice_profile")
+    course = models.PositiveSmallIntegerField(null=True, blank=True,
+                                             validators=[MinValueValidator(1), MaxValueValidator(6)])
+    direction = models.CharField(max_length=120, blank=True, default="")
+    skills = models.JSONField(default=list, blank=True, validators=[validate_labels])
+    interests = models.JSONField(default=list, blank=True, validators=[validate_labels])
+    work_format = models.CharField(max_length=10, choices=Placement.Format.choices, null=True, blank=True)
+    min_stipend_rub = models.PositiveIntegerField(null=True, blank=True,
+                                                validators=[MaxValueValidator(2**31 - 1)])
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(course__isnull=True) | models.Q(course__gte=1, course__lte=6),
+                name="student_profile_course_1_to_6",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(work_format__isnull=True) | models.Q(work_format__in=["onsite", "hybrid", "remote"]),
+                name="student_profile_valid_format",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(min_stipend_rub__isnull=True) | models.Q(min_stipend_rub__gte=0, min_stipend_rub__lte=2**31-1),
+                name="student_profile_valid_min_pay",
+            ),
+        ]
+
+
+class FavoritePlacement(models.Model):
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name="favorite_placements")
+    placement = models.ForeignKey(Placement, on_delete=models.CASCADE, related_name="saved_by")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["student", "placement"], name="unique_favorite_student_placement"),
+        ]
+        ordering = ["created_at", "pk"]

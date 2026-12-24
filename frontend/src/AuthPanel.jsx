@@ -27,12 +27,26 @@ export default function AuthPanel({session, setSession, open, onOpen, onClose, a
   const guestButton = useRef(null);
   const focusAfterSignOut = useRef(false);
   const [error,setError] = useState("");
+  const authBusy=useRef(false), authEpoch=useRef(0);
   useEffect(() => {
-    const controller = new AbortController();
-    authRequest("session", {signal:controller.signal}).then(setSession).catch(error => {
-      if (error.name !== "AbortError") setSession({authenticated:false});
-    });
-    return () => controller.abort();
+    let controller;
+    function refresh() {
+      if(authBusy.current) return;
+      controller?.abort();
+      const request=new AbortController();controller=request;
+      const epoch=authEpoch.current;
+      authRequest("session",{signal:request.signal}).then(next=>{
+        if(!request.signal.aborted&&epoch===authEpoch.current) setSession(previous=>
+          previous?.authenticated===next.authenticated&&previous?.user?.username===next.user?.username
+            &&previous?.user?.role===next.user?.role?previous:next);
+      }).catch(error=>{
+        if(error.name!=="AbortError"&&!request.signal.aborted&&epoch===authEpoch.current)
+          setSession(previous=>previous||{authenticated:false});
+      });
+    }
+    refresh();
+    window.addEventListener("focus",refresh);
+    return ()=>{controller?.abort();window.removeEventListener("focus",refresh);};
   }, [setSession]);
   useEffect(() => {
     const node = dialog.current;
@@ -60,6 +74,7 @@ export default function AuthPanel({session, setSession, open, onOpen, onClose, a
     const form = event.currentTarget;
     const values = new FormData(form);
     setError("");
+    authBusy.current=true;authEpoch.current++;
     setBusy(true);
     try {
       const next = await changeSession("login", {username:values.get("username"), password:values.get("password")});
@@ -70,12 +85,14 @@ export default function AuthPanel({session, setSession, open, onOpen, onClose, a
     } catch (error) {
       setError(error instanceof TypeError ? "Сервер не отвечает." : error.message);
     } finally {
+      authBusy.current=false;authEpoch.current++;
       setBusy(false);
     }
   }
 
   async function signOut() {
     setError("");
+    authBusy.current=true;authEpoch.current++;
     setBusy(true);
     try {
       const next = await changeSession("logout");
@@ -84,6 +101,7 @@ export default function AuthPanel({session, setSession, open, onOpen, onClose, a
     } catch (error) {
       setError(error instanceof TypeError ? "Сервер не отвечает." : error.message);
     } finally {
+      authBusy.current=false;authEpoch.current++;
       setBusy(false);
     }
   }

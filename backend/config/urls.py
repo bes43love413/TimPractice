@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path
-from catalog import review_views, session_views
+from catalog import review_views, session_views, profile_views
 from catalog.application_views import StudentApplications
 from catalog.workflow_views import CuratorApplications, CuratorDecision, ResubmitApplication
 from catalog.matching import PlacementMatches
@@ -12,6 +12,10 @@ urlpatterns = [
     path("api/auth/session/", session_views.current_session, name="auth-session"),
     path("api/auth/login/", session_views.session_login, name="auth-login"),
     path("api/auth/logout/", session_views.session_logout, name="auth-logout"),
+    path("api/student/profile/", profile_views.StudentProfileView.as_view(), name="student-profile"),
+    path("api/student/favorites/", profile_views.StudentFavoritesView.as_view(), name="student-favorites"),
+    path("api/student/favorites/<int:pk>/", profile_views.StudentFavoriteView.as_view(), name="student-favorite"),
+    path("api/student/match/", profile_views.StudentMatchesView.as_view(), name="student-match"),
     path("api/applications/", StudentApplications.as_view(), name="student-applications"),
     path("api/applications/<int:pk>/resubmit/", ResubmitApplication.as_view(), name="application-resubmit"),
     path("api/curator/applications/", CuratorApplications.as_view(), name="curator-applications"),
