@@ -33,3 +33,14 @@
   .pc-choices {padding:12px; align-items:stretch}
   .pc-choices label {flex-basis:100%}
 }
+
+.pc-options {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 2px 12px;color:#234a38}
+.pc-options p {color:#53665a;font-size:.86rem;margin:3px 0 0}
+.pc-toggle {display:inline-flex;align-items:center;gap:9px;padding:8px 13px;border:1px solid #c9d8c6;border-radius:8px;background:#fff;cursor:pointer;font-size:.88rem;font-weight:650}
+.pc-toggle input {width:17px;height:17px;margin:0;accent-color:#286444}
+.pc-same {text-align:center!important;color:#52675a;background:#fafbf8;font-size:.88rem;padding:16px!important}
+.pc-heading .eyebrow {color:#44735a}
+.pc-choices {border-radius:16px;padding:18px;box-shadow:0 6px 24px #20483108}
+.pc-table-wrap {border-radius:16px}
+.pc-table tbody tr:not(.pc-section):hover td{background:#f4f8ef}
+@media (max-width:680px) {.pc-options{align-items:flex-start;padding:12px 0}.pc-choices {padding:12px}.pc-toggle {width:100%;justify-content:flex-start}}

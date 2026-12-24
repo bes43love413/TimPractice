@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from "react";
 import {list, object} from "./reviewsApi.js";
-import {defaultSelection, remainingOptions, terms, metrics} from "./comparisonFields.js";
+import {defaultSelection, remainingOptions, shouldShowComparisonRow, terms, metrics} from "./comparisonFields.js";
 import "./placement-comparison.css";
 
 // Each column subscribes to its own public aggregate. Replacing a column never
@@ -29,7 +29,15 @@ function ComparisonBody({places, initialId}) {
   const compareHref = initialId == null ? "#compare" : "#compare/" + initialId;
   const [ids, setIds] = useState(() => defaultSelection(places, initialId));
   const [stats, setStats] = useState({});
+  const [onlyDifferences, setOnlyDifferences] = useState(false);
   const selected = ids.map(id=>places.find(p=>p.id===id)).filter(Boolean);
+  const termRows = terms.map(([label, value]) => ({label, values:selected.map(value)}))
+    .filter(row => shouldShowComparisonRow(row.values, onlyDifferences));
+  const unsettledStats = selected.some(p => !stats[p.id]?.data);
+  const metricRows = metrics.map(([label, value]) => ({label, values:selected.map(p => {
+    const result = stats[p.id];
+    return result?.data ? value(result.data) : result?.error ? "Не удалось загрузить" : "Загрузка…";
+  })})).filter(row => shouldShowComparisonRow(row.values, onlyDifferences, unsettledStats));
   if (places.length < 2) return <p className="pc-notice">Для сравнения нужны хотя бы два места. Сейчас в каталоге: {places.length}. <a href="#catalog">Вернуться в каталог</a></p>;
 
   return <>
@@ -49,6 +57,10 @@ function ComparisonBody({places, initialId}) {
         {ids.length === 3 && <button onClick={()=>setIds(ids.slice(0,2))}>Убрать третье место</button>}
       </div>
     </section>
+    <div className="pc-options">
+      <div><strong>{selected.length} места в сравнении</strong><p>Сопоставляйте предложения по одинаковым критериям.</p></div>
+      <label className="pc-toggle"><input type="checkbox" checked={onlyDifferences} onChange={event=>setOnlyDifferences(event.target.checked)}/> Только различия</label>
+    </div>
     <p className="pc-scroll-tip">Прокрутите таблицу вправо, чтобы увидеть все места.</p>
     <div className="pc-table-wrap" role="region" aria-label="Таблица сравнения мест" tabIndex={0}>
       <table className="pc-table"><caption>Сравнение выбранных мест практики</caption>
@@ -58,16 +70,15 @@ function ComparisonBody({places, initialId}) {
         </th>)}</tr></thead>
         <tbody>
           <tr className="pc-section"><th colSpan={selected.length+1} scope="rowgroup">Условия из каталога</th></tr>
-          {terms.map(([label, value])=><tr key={label}><th scope="row">{label}</th>
-            {selected.map(p=><td key={p.id}>{value(p)}</td>)}</tr>)}
+          {termRows.map(({label, values})=><tr key={label}><th scope="row">{label}</th>
+            {selected.map((p, index)=><td key={p.id}>{values[index]}</td>)}</tr>)}
+          {!termRows.length && <tr><td colSpan={selected.length+1} className="pc-same">Указанные условия совпадают.</td></tr>}
         </tbody>
         <tbody>
           <tr className="pc-section"><th colSpan={selected.length+1} scope="rowgroup">По опубликованным отзывам студентов</th></tr>
-          {metrics.map(([label, value])=><tr key={label}><th scope="row">{label}</th>
-            {selected.map(p=>{
-              const result = stats[p.id];
-              return <td key={p.id}>{result?.data ? value(result.data) : result?.error ? "Не удалось загрузить" : "Загрузка…"}</td>;
-            })}</tr>)}
+          {metricRows.map(({label, values})=><tr key={label}><th scope="row">{label}</th>
+            {selected.map((p, index)=><td key={p.id}>{values[index]}</td>)}</tr>)}
+          {!metricRows.length && <tr><td colSpan={selected.length+1} className="pc-same">Отображаемые показатели по отзывам совпадают.</td></tr>}
         </tbody>
       </table>
     </div>
@@ -90,7 +101,7 @@ export default function PlacementComparison({initialId} = {}) {
   }, [attempt]);
   return <section className="pc-view">
     <div className="pc-heading"><p className="eyebrow">КАТАЛОГ / СРАВНЕНИЕ</p><h1>Сравнение мест практики</h1>
-      <p>Выберите два или три места. Сопоставьте условия работодателей и опыт студентов, а затем откройте подходящую карточку по названию.</p>
+      <p>Выберите два или три места. Сопоставьте требования и оплату из каталога, а ниже — опыт студентов из опубликованных отзывов.</p>
     </div>
     {load.error ? <div className="pc-notice" role="alert">{load.error} <button onClick={()=>setAttempt(a=>a+1)}>Повторить загрузку каталога</button></div>
       : load.data ? <ComparisonBody key={String(initialId ?? "")} places={load.data} initialId={initialId}/>
