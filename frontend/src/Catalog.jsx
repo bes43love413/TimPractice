@@ -225,8 +225,8 @@ export function PlacementDetail({place, favorites, insideComparison, application
     <h2>{availability==="closed" ? "Заявки на это место не принимаются" : "Заявка на практику"}</h2><p>{admissionLabel(place)}. Подать заявку через TimPractice нельзя.</p></div>
     <button className="cat-primary-link" type="button" disabled>Подача заявки недоступна</button><a href="#catalog">Перейти в каталог</a></section>}{feedback}</>;
 }
-export function GuestApplication({onLogin}) {
+export function GuestApplication({onLogin,onRegister}) {
   return <section className="cat-guest"><div><p className="cat-kicker"><span className="cat-rule"/>Следующий шаг</p><h2>Заявка на практику</h2><p>Войдите как студент. Форма откроется здесь, и искать место заново не придётся.</p></div>
-    <button className="cat-primary-link" onClick={onLogin}>Войти и подать заявку <Icon name="arrow" size={16}/></button>
+    <div className="guest-actions"><button className="cat-primary-link" onClick={onLogin}>Войти и подать заявку <Icon name="arrow" size={16}/></button><button type="button" className="cat-utility" onClick={onRegister}>Создать аккаунт студента</button></div>
   </section>;
 }
