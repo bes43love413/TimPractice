@@ -7,7 +7,7 @@ import {StudentReviews, CuratorReviews, OrganizationFeedback} from "./PracticeRe
 import PlacementComparison from "./PlacementComparison.jsx";
 import PlacementMatch from "./PlacementMatch.jsx";
 import {CatalogFilters, CatalogHero, CatalogResults, FavoritesPage, GuestApplication, PlacementDetail} from "./Catalog.jsx";
-import {listUrl} from "./catalogState.js";
+import {emptyFilters, listUrl} from "./catalogState.js";
 import {catalogPayload} from "./catalogExperience.js";
 import useCatalogFilters from "./useCatalogFilters.js";
 import useFavorites from "./useFavorites.js";
@@ -70,7 +70,10 @@ function App() {
     const name=place ? data?.title : area?.[1] || (route==="home" ? "Главная" : isSaved ? "Избранное" : matching ? "Умный подбор" : comparison ? "Сравнение мест" : "Каталог практики");
     if (name) document.title = name + " · TimPractice";
   },[route,data,area,place,isSaved,matching,comparison]);
-  function openLogin(forApplication=false) {returnToApplication.current=forApplication;setAuthOpen(true);}
+  function openLogin(forApplication=false) {returnToApplication.current=forApplication;setAuthOpen("login");}
+  function openRegistration(forApplication=false) {returnToApplication.current=forApplication;setAuthOpen("register");}
+  function homeSearch(query) {setFilters({...emptyFilters,query});window.location.hash="#catalog";}
+  function homeDirection(direction) {setFilters({...emptyFilters,direction});window.location.hash="#catalog";}
   function afterLogin() {
     const target=returnToApplication.current?"placement-application":"main-content";
     requestAnimationFrame(()=>document.getElementById(target)?.focus({preventScroll:target==="main-content"}));
@@ -79,12 +82,12 @@ function App() {
   const back=compareOrigin ? ["#"+compareOrigin,"← К сравнению"] : detailOrigin==="match" ? ["#match","← К подбору"] : detailOrigin==="favorites" ? ["#favorites","← В избранное"] : ["#catalog","← Все места практики"];
 
   let content = null;
-  if (route==="home") content=<HomePage session={session} onLogin={()=>openLogin()}/>;
+  if (route==="home") content=<HomePage session={session} onLogin={()=>openLogin()} onRegister={()=>openRegistration()} onSearch={homeSearch} onDirection={homeDirection} favoritesCount={favorites.ids.length}/>;
   else if (url && error) content=<div className="cat-status" role="alert"><p>{error}</p><button onClick={retry}>Повторить</button></div>;
   else if (url && data===undefined) content=<p className="cat-status" role="status">Загружаем данные…</p>;
   else if (place && data) content=<PlacementDetail place={data} favorites={favorites} insideComparison={Boolean(comparePlace)}
     application={<div id="placement-application" tabIndex="-1">{session && !session.authenticated ?
-      <GuestApplication onLogin={()=>openLogin(true)}/> :
+      <GuestApplication onLogin={()=>openLogin(true)} onRegister={()=>openRegistration(true)}/> :
       <StudentApplications key={JSON.stringify([session?.user?.username,place])} session={session} placement={data.id}/>}</div>}
     feedback={<OrganizationFeedback key={data.id} organizationId={data.organization.id} placementId={data.id}/>}/>;
   else if (isSaved && Array.isArray(data)) content=<FavoritesPage data={data} favorites={favorites}/>;
@@ -95,7 +98,7 @@ function App() {
   else if (route==="curator/reviews") content=curator ? <CuratorReviews session={session}/> : <p role="status">Войдите как куратор для проверки отзывов.</p>;
   return <><a className="cat-skip" href="#main-content" onClick={event=>{event.preventDefault();document.getElementById("main-content")?.focus();}}>Перейти к содержанию</a>
     <header><div className="bar"><a className="brand" href="#home" aria-label="TimPractice, главная"><b>Т</b> TimPractice</a>
-      <AuthPanel session={session} setSession={setSession} open={authOpen} onOpen={()=>openLogin()} onClose={()=>setAuthOpen(false)} afterLogin={afterLogin}/></div></header>
+      <AuthPanel session={session} setSession={setSession} open={authOpen} onOpen={()=>{if(!authOpen)returnToApplication.current=false;setAuthOpen("login");}} onRegister={()=>{if(!authOpen)returnToApplication.current=false;setAuthOpen("register");}} onClose={()=>setAuthOpen(false)} afterLogin={afterLogin}/></div></header>
     <SiteNavigation route={route} role={session?.user?.role} favoritesCount={favorites.ids.length}/>
     <main id="main-content" tabIndex="-1">
       {route==="catalog" && <><CatalogHero/><CatalogFilters filters={filters} setFilters={setFilters}/></>}
@@ -105,7 +108,11 @@ function App() {
       {compareOrigin && <div hidden={!comparison}><PlacementComparison key={JSON.stringify([session?.user?.username,compareOrigin])} initialId={initialId} scope={session?.user?.username ? "account:"+session.user.username : "guest"}/></div>}
       {content}
       {!isSaved && !favorites.persistent && favorites.ids.length>0 && <p className="cat-storage-note" role="status">Избранное доступно до закрытия страницы: браузер не разрешил постоянное сохранение.</p>}
-    </main><div className="note">Учебный прототип. Демонстрационные организации, места и условия вымышлены. Заявки остаются внутри TimPractice. Справочные карточки не подтверждают набор.</div>
+    </main><footer className="site-footer"><div className="footer-inner">
+      <div><a className="footer-brand" href="#home">TimPractice <span>·</span></a><p>Сервис выбора и сопровождения учебной практики.</p></div>
+      <nav aria-label="Ссылки в подвале"><a href="#catalog">Каталог</a><a href="#match">Подбор</a><a href="#favorites">Ваш список</a></nav>
+      <div className="footer-note">Учебный прототип. Демонстрационные организации, места и условия вымышлены. Заявки остаются внутри TimPractice. Справочные карточки не подтверждают набор.</div>
+    </div></footer>
   </>;
 }
 createRoot(document.getElementById("root")).render(<App/>);
