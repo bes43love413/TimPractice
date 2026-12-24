@@ -33,6 +33,35 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_catalog_search(page, origin):
+    page.goto(origin + "/#catalog")
+    search = page.get_by_role("searchbox", name="Поиск по каталогу")
+    cards = page.locator("article.card h2")
+    formats = page.get_by_role("region", name="Поиск и фильтры").get_by_role("combobox")
+    expect(cards).to_have_count(3)
+    initial = cards.all_text_contents()
+    place = "Практикант в группе агроданных"
+
+    for query in ("SQL Таблицы", "Таблицы SQL", "  тАбЛиЦы   sQl  ", "таблицы, SQL", "SQL",
+                  "SQL Клинский", "информатика Луговая", "практикант SQL"):
+        search.fill(query)
+        expect(cards).to_have_text([place])
+    search.fill("SQL НеизвестныйНавык")
+    expect(cards).to_have_count(0)
+    search.fill("   ")
+    expect(cards).to_have_text(initial)
+
+    search.fill("SQL Таблицы")
+    formats.select_option("hybrid")
+    expect(cards).to_have_text([place])
+    formats.select_option("onsite")
+    expect(page.get_by_text("Подходящих мест пока нет")).to_be_visible()
+    page.get_by_role("button", name="Сбросить фильтры").click()
+    expect(search).to_have_value("")
+    expect(formats).to_have_value("")
+    expect(cards).to_have_text(initial)
+
+
 def check_match_return(page, origin):
     page.goto(origin + "/#match")
     values = {"course": "3", "direction": "Прикладная информатика", "skills": "SQL, таблицы",
@@ -141,6 +170,7 @@ def verify(origin, password):
             errors = []
             for page in (student, curator, guest):
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
+            check_catalog_search(guest, origin)
             check_comparison_return(guest, origin, login)
             check_match_return(student, origin)
             student.goto(origin + "/#reviews")
