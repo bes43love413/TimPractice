@@ -1,5 +1,7 @@
 import React, {useId, useState} from "react";
-import {compareHash, courseLabel, emptyFilters, money, ratingLabel, searchAndSort, sourceUrl, toggleId} from "./catalogState.js";
+import {compareHash, courseLabel, emptyFilters, money, ratingLabel, sourceUrl, toggleId} from "./catalogState.js";
+
+import {applicationAvailability, catalogPage, facetOptions, facetValue} from "./catalogExperience.js";
 
 const formats = [["","Все форматы"],["onsite","На площадке"],["hybrid","Гибридный"],["remote","Удалённый"]];
 const payments = [["","Любая оплата"],["paid","С оплатой"],["unpaid","Без оплаты"],["unknown","Не указана"]];
@@ -56,14 +58,27 @@ function SelectField({label, value, options, onChange}) {
   const id = useId();
   return <div className="cat-field"><label htmlFor={id}>{label}</label><select id={id} value={value} onChange={event => onChange(event.target.value)}>{options.map(([key,text]) => <option key={key} value={key}>{text}</option>)}</select></div>;
 }
+const facetLabels = {direction:"Направление", district:"Район", city:"Город"};
+const labelFor = (choices,key) => choices.find(([value])=>value===key)?.[1];
+function activeChips(filters) {
+  return [
+    ["query", filters.query.trim() && "Поиск: "+filters.query.trim()],
+    ["format", filters.format && labelFor(formats,filters.format)], ["course",filters.course && "Курс: "+filters.course],
+    ["payment",filters.payment && "Оплата: "+labelFor(payments,filters.payment)],
+    ...Object.entries(facetLabels).map(([key,label])=>[key,filters[key] && label+": "+filters[key]]),
+  ].filter(([,label])=>Boolean(label));
+}
 export function CatalogFilters({filters, setFilters}) {
   function field(key) { return value => setFilters(prev => ({...prev, [key]:value})); }
+  const chips=activeChips(filters);
   return <section className="cat-filters" aria-label="Поиск и фильтры">
-    <label className="cat-field cat-search"><span>Поиск по каталогу</span><span className="cat-search-wrap"><Icon name="search"/><input type="search" value={filters.query} onChange={event => field("query")(event.target.value)} placeholder="Название, район или навык"/></span></label>
+    <label className="cat-field cat-search"><span>Поиск по каталогу</span><span className="cat-search-wrap"><Icon name="search"/><input type="search" value={filters.query} onChange={event => field("query")(event.target.value)} maxLength={250} placeholder="Название, район или навык"/></span></label>
     <SelectField label="Формат практики" value={filters.format} options={formats} onChange={field("format")}/>
     <SelectField label="Мой курс" value={filters.course} options={courses} onChange={field("course")}/>
     <SelectField label="Оплата" value={filters.payment} options={payments} onChange={field("payment")}/>
     <button className="cat-reset" type="button" onClick={()=>setFilters({...emptyFilters})}><Icon name="reset" size={16}/>Сбросить фильтры</button>
+    {chips.length>0 && <div className="cat-chips" aria-label="Активные фильтры"><span>Вы выбрали:</span>{chips.map(([key,label])=>
+      <button key={key} type="button" aria-label={"Убрать фильтр: "+label} onClick={()=>field(key)("")}>{label}<b aria-hidden="true">×</b></button>)}</div>}
   </section>;
 }
 function Bookmark({place, favorites, full=false}) {
@@ -84,17 +99,26 @@ function PlacementCard({place, favorites, fromSaved=false, comparison}) {
     <p className="cat-org">{place.organization?.name}</p>
     {place.organization?.district && <p className="cat-location"><Icon name="pin" size={15}/>{place.organization.district}</p>}
     <div className="cat-card-tail">{rating && <p className="cat-rating"><Icon name="star" size={14}/>{rating}</p>}
-    {place.reference && <p className="cat-ref-hint">Открытый набор не подтверждён</p>}
+    {place.reference && <p className="cat-ref-hint">Открытый набор не подтверждён</p>}{applicationAvailability(place)==="closed" && <p className="cat-ref-hint">Приём заявок закрыт</p>}
     <footer><span>{courseLabel(place.min_course)}</span><strong>{money(place.stipend_rub)}</strong></footer>
     {comparison && <label className="cat-choice"><input type="checkbox" aria-label={"Сравнить: "+place.title} checked={comparison.checked} disabled={comparison.disabled} onChange={comparison.onChange}/>Сравнить</label>}</div>
   </article>;
 }
 export function CatalogResults({data, filters, setFilters, favorites}) {
-  const places = searchAndSort(data,filters.query,filters.sort);
-  return <><div className="cat-result-bar"><p role="status" aria-atomic="true">Найдено мест: {places.length}</p>
-    <SelectField label="Порядок" value={filters.sort} options={order} onChange={sort=>setFilters(prev=>({...prev,sort}))}/></div>
-    {places.length ? <div className="cat-grid">{places.map(place=><PlacementCard key={place.id} place={place} favorites={favorites}/>)}</div> :
+  const result = catalogPage(data,filters);
+  const fields = Object.entries(facetLabels).map(([key,label])=>({key,label,values:facetOptions(data,key,filters[key])})).filter(f=>f.values.length>0);
+  const setField = (key,value) => setFilters(prev=>({...prev,[key]:value}));
+  return <>{fields.length>0 && <div className="cat-extra" role="group" aria-label="Расположение и направление">{fields.map(({key,label,values})=>
+    <SelectField key={key} label={label} value={filters[key]} options={[["","Все варианты"],...values.map(v=>[v,v])]} onChange={v=>setField(key,v)}/>)}</div>}
+    <div className="cat-result-bar"><p role="status" aria-atomic="true">Найдено мест: {result.total}{result.pages>1 && <small> · Показаны {result.start}–{result.end}</small>}</p>
+    <SelectField label="Порядок" value={filters.sort} options={order} onChange={sort=>setField("sort",sort)}/></div>
+    {result.total ? <div className="cat-grid">{result.items.map(place=><PlacementCard key={place.id} place={place} favorites={favorites}/>)}</div> :
       <section className="cat-empty"><Icon name="search" size={25}/><h2>Подходящих мест пока нет</h2><p>Попробуйте убрать одно из условий или сократить запрос. Кнопка сброса вернёт все места.</p></section>}
+    {result.pages>1 && <nav className="cat-pages" aria-label="Страницы каталога">
+      <button type="button" disabled={result.page===1} onClick={()=>setField("page",result.page-1)}>Назад</button>
+      <span aria-live="polite">Страница {result.page} из {result.pages}</span>
+      <button type="button" disabled={result.page===result.pages} onClick={()=>setField("page",result.page+1)}>Дальше</button>
+    </nav>}
   </>;
 }
 
@@ -119,17 +143,22 @@ export function FavoritesPage({data,favorites}) {
 
 export function PlacementDetail({place, favorites, insideComparison, application, feedback}) {
   const reference = place.reference;
+  const availability = applicationAvailability(place);
+  const official = sourceUrl(place.organization?.official_url);
   const sourceList = Array.isArray(reference?.sources) ? reference.sources : [];
   return <><article className="cat-detail"><div className="cat-detail-title"><div><Category place={place}/>
       <h1>{place.title}</h1><p className="cat-detail-org">{place.organization?.name}</p></div><Bookmark place={place} favorites={favorites} full/></div>
     <div className="cat-detail-layout"><section><h2>О месте практики</h2>{place.organization?.description && <p>{place.organization.description}</p>}
-      <h3>Навыки</h3><p>{place.skills || "Навыки не указаны."}</p>
+      <h3>Навыки</h3>{typeof place.skills==="string" && place.skills.trim()
+      ? <ul className="cat-skills">{place.skills.split(",").map(skill=>skill.trim()).filter(Boolean).map((skill,i)=><li key={i}>{skill}</li>)}</ul>
+      : <p>Навыки не указаны.</p>}
+    {!reference && <p className="cat-data-source">{official ? <a href={official}>Сайт организации</a> : "Условия из каталога TimPractice. Официальная ссылка организации не указана."}</p>}
       {reference && <div className="cat-ref"><h3>Справочная карточка</h3><p>Открытый набор не подтверждён. Подать заявку через TimPractice нельзя.</p>
         {reference.summary && <p>{reference.summary}</p>}
-        {sourceList.length>0 && <ul>{sourceList.map((source,i) => {const url=sourceUrl(source.url);return <li key={i}>{url?<a href={url}>{source.label || "Источник"}</a>:(source.label || "Источник")}{source.date && " · "+source.date}</li>;})}</ul>}</div>}
-    </section><aside><h2>Условия</h2><dl className="cat-facts">{[["Район",place.organization?.district || "Не указан"],["Направление",place.direction || "Не указано"],["Минимальный курс",place.min_course == null ? "Не указан" : place.min_course+" курс"],["Формат",place.format_label || "Не указан"],["Оплата",money(place.stipend_rub)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></aside></div>
+        {!sourceList.length && <p>Ссылки на источники не указаны.</p>}{sourceList.length>0 && <ul>{sourceList.map((source,i) => {const url=sourceUrl(source.url);return <li key={i}>{url?<a href={url}>{source.label || "Источник"}</a>:(source.label || "Источник")}{source.date && " · "+source.date}</li>;})}</ul>}</div>}
+    </section><aside><h2>Условия</h2><dl className="cat-facts">{[...(facetValue(place,"city")?[["Город",facetValue(place,"city")]]:[]),["Район",place.organization?.district || "Не указан"],["Направление",place.direction || "Не указано"],["Минимальный курс",place.min_course == null ? "Не указан" : place.min_course+" курс"],["Формат",place.format_label || "Не указан"],["Оплата",money(place.stipend_rub)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></aside></div>
     {!insideComparison && <div className="cat-detail-actions"><a className="cat-text-link" href={"#compare/"+place.id}><Icon name="compare" size={16}/>Добавить это место к сравнению <Icon name="arrow" size={16}/></a></div>}
-  </article>{!reference && application}{feedback}</>;
+  </article>{availability==="closed" && <section className="cat-status"><h2>Заявки на это место не принимаются</h2><p>Выберите другое место в каталоге.</p><a href="#catalog">Перейти в каталог</a></section>}{availability==="application" && application}{feedback}</>;
 }
 export function GuestApplication({onLogin}) {
   return <section className="cat-guest"><div><p className="cat-kicker"><span className="cat-rule"/>Следующий шаг</p><h2>Заявка на практику</h2><p>Войдите как студент. Форма откроется здесь, и искать место заново не придётся.</p></div>

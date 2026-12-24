@@ -7,7 +7,9 @@ import {StudentReviews, CuratorReviews, OrganizationFeedback} from "./PracticeRe
 import PlacementComparison from "./PlacementComparison.jsx";
 import PlacementMatch from "./PlacementMatch.jsx";
 import {CatalogFilters, CatalogHero, CatalogResults, FavoritesPage, GuestApplication, PlacementDetail} from "./Catalog.jsx";
-import {emptyFilters, listUrl} from "./catalogState.js";
+import {listUrl} from "./catalogState.js";
+import {catalogPayload} from "./catalogExperience.js";
+import useCatalogFilters from "./useCatalogFilters.js";
 import useFavorites from "./useFavorites.js";
 import HomePage from "./HomePage.jsx";
 import SiteNavigation from "./SiteNavigation.jsx";
@@ -34,7 +36,7 @@ function usePublicData(url) {
     setResult({});
     fetch(url,{signal:controller.signal}).then(response => {
       if (!response.ok) throw new Error(response.status === 404 ? "Такое место не найдено." : "Каталог недоступен.");
-      return response.json();
+      return response.json().then(data=>catalogPayload(url,data));
     }).then(data => {if (active) setResult({url,data});}).catch(error => {
       if (active && error.name !== "AbortError") setResult({url,error:error instanceof TypeError ? "Сервер не отвечает." : error.message});
     });
@@ -46,7 +48,7 @@ function usePublicData(url) {
 function App() {
   const [route,setRoute]=useState(getRoute);
   const [session,setSession]=useState(null);
-  const [filters,setFilters]=useState({...emptyFilters});
+  const [filters,setFilters]=useCatalogFilters();
   const [authOpen,setAuthOpen]=useState(false);
   const returnToApplication=useRef(false);
   const favorites=useFavorites();
