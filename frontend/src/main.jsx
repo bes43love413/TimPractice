@@ -9,16 +9,15 @@ import PlacementMatch from "./PlacementMatch.jsx";
 import {CatalogFilters, CatalogHero, CatalogResults, FavoritesPage, GuestApplication, PlacementDetail} from "./Catalog.jsx";
 import {emptyFilters, listUrl} from "./catalogState.js";
 import useFavorites from "./useFavorites.js";
+import HomePage from "./HomePage.jsx";
+import SiteNavigation from "./SiteNavigation.jsx";
+import {comparisonRoute, detailRoute, workspace, resolveRoute} from "./navigation.js";
 import "./style.css";
 import "./catalog.css";
 
-const comparisonRoute = /^(compare(?:\/(\d+(?:,\d+){0,2}))?)(?:\/place\/(\d+))?$/;
-const detailRoute = /^(?:(match|favorites)\/)?place\/(\d+)$/;
-const workspace = new Set(["applications", "curator/applications", "reviews", "curator/reviews"]);
-function getRoute() {
-  const hash = window.location.hash.slice(1);
-  return workspace.has(hash) || ["match","favorites"].includes(hash) || comparisonRoute.test(hash) || detailRoute.test(hash) ? hash : "catalog";
-}
+import "./home.css";
+
+function getRoute() {return resolveRoute(window.location.hash);}
 const areas = {
   applications:["02 / ЛИЧНЫЙ КАБИНЕТ","Мои заявки","Проверяйте решения куратора и дополняйте заявки, которые он вернул на доработку."],
   "curator/applications":["03 / КАБИНЕТ КУРАТОРА","Очередь заявок","Рассмотрите мотивацию студента, согласуйте место или объясните, что нужно исправить."],
@@ -66,19 +65,20 @@ function App() {
     return ()=>window.removeEventListener("hashchange",changed);
   }, []);
   useEffect(()=>{
-    const name=place ? data?.title : area?.[1] || (isSaved ? "Избранное" : matching ? "Умный подбор" : comparison ? "Сравнение мест" : "Каталог практики");
+    const name=place ? data?.title : area?.[1] || (route==="home" ? "Главная" : isSaved ? "Избранное" : matching ? "Умный подбор" : comparison ? "Сравнение мест" : "Каталог практики");
     if (name) document.title = name + " · TimPractice";
   },[route,data,area,place,isSaved,matching,comparison]);
   function openLogin(forApplication=false) {returnToApplication.current=forApplication;setAuthOpen(true);}
   function afterLogin() {
-    if (returnToApplication.current) requestAnimationFrame(()=>document.getElementById("placement-application")?.focus());
+    const target=returnToApplication.current?"placement-application":"main-content";
+    requestAnimationFrame(()=>document.getElementById(target)?.focus({preventScroll:target==="main-content"}));
     returnToApplication.current=false;
   }
-  const link=(href,current,text)=><a href={href} aria-current={current?"page":undefined}>{text}</a>;
   const back=compareOrigin ? ["#"+compareOrigin,"← К сравнению"] : detailOrigin==="match" ? ["#match","← К подбору"] : detailOrigin==="favorites" ? ["#favorites","← В избранное"] : ["#catalog","← Все места практики"];
 
   let content = null;
-  if (url && error) content=<div className="cat-status" role="alert"><p>{error}</p><button onClick={retry}>Повторить</button></div>;
+  if (route==="home") content=<HomePage session={session} onLogin={()=>openLogin()}/>;
+  else if (url && error) content=<div className="cat-status" role="alert"><p>{error}</p><button onClick={retry}>Повторить</button></div>;
   else if (url && data===undefined) content=<p className="cat-status" role="status">Загружаем данные…</p>;
   else if (place && data) content=<PlacementDetail place={data} favorites={favorites} insideComparison={Boolean(comparePlace)}
     application={<div id="placement-application" tabIndex="-1">{session && !session.authenticated ?
@@ -92,16 +92,9 @@ function App() {
   else if (route==="reviews") content=student ? <StudentReviews session={session}/> : <p role="status">Войдите как студент, чтобы увидеть свои отзывы.</p>;
   else if (route==="curator/reviews") content=curator ? <CuratorReviews session={session}/> : <p role="status">Войдите как куратор для проверки отзывов.</p>;
   return <><a className="cat-skip" href="#main-content" onClick={event=>{event.preventDefault();document.getElementById("main-content")?.focus();}}>Перейти к содержанию</a>
-    <header><div className="bar"><a className="brand" href="#catalog"><b>Т</b> TimPractice</a>
+    <header><div className="bar"><a className="brand" href="#home" aria-label="TimPractice, главная"><b>Т</b> TimPractice</a>
       <AuthPanel session={session} setSession={setSession} open={authOpen} onOpen={()=>openLogin()} onClose={()=>setAuthOpen(false)} afterLogin={afterLogin}/></div></header>
-    <nav aria-label="Разделы TimPractice" className="student-nav"><div>
-      {link("#catalog",route==="catalog"||Boolean(ordinaryPlace&&!detailOrigin),"Каталог практики")}
-      {link("#match",matching||detailOrigin==="match","Умный подбор")}
-      {link(compareOrigin ? "#"+compareOrigin : "#compare",Boolean(compareOrigin),"Сравнение")}
-      {link("#favorites",isSaved||detailOrigin==="favorites",<>Избранное{favorites.ids.length>0&&<span className="cat-nav-count"> {favorites.ids.length}</span>}</>)}
-      {student && <>{link("#applications",route==="applications","Мои заявки")}{link("#reviews",route==="reviews","Мои отзывы")}</>}
-      {curator && <>{link("#curator/applications",route==="curator/applications","Очередь заявок")}{link("#curator/reviews",route==="curator/reviews","Модерация отзывов")}</>}
-    </div></nav>
+    <SiteNavigation route={route} role={session?.user?.role} favoritesCount={favorites.ids.length}/>
     <main id="main-content" tabIndex="-1">
       {route==="catalog" && <><CatalogHero/><CatalogFilters filters={filters} setFilters={setFilters}/></>}
       {place && <a className="back" href={back[0]}>{back[1]}</a>}

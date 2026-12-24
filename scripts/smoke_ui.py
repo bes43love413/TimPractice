@@ -1,5 +1,6 @@
 """Optional E2E smoke: run after seeding demo_catalog and starting both servers.
-Requires Python playwright, a Chromium browser, and http://127.0.0.1:5173.
+Requires Python playwright, a Chromium browser, and a running frontend.
+TIMPRACTICE_ORIGIN overrides http://127.0.0.1:5173.
 Set TIMPRACTICE_CHROMIUM to the path to an already installed Chromium if needed.
 Set TIMPRACTICE_TEST_STUDENT_PASSWORD and TIMPRACTICE_TEST_CURATOR_PASSWORD
 to test session UI against locally provisioned demo accounts.
@@ -7,12 +8,16 @@ to test session UI against locally provisioned demo accounts.
 import os
 from playwright.sync_api import sync_playwright, expect
 
+origin = os.getenv("TIMPRACTICE_ORIGIN", "http://127.0.0.1:5173").rstrip("/")
+
 with sync_playwright() as pw:
     executable = os.getenv("TIMPRACTICE_CHROMIUM")
     browser = pw.chromium.launch(executable_path=executable)
     try:
         page = browser.new_page(viewport={"width": 1180, "height": 840})
-        page.goto("http://127.0.0.1:5173/")
+        page.goto(origin + "/")
+        expect(page.get_by_role("heading", name="Найдите место для своей практики.")).to_be_visible()
+        page.get_by_role("link", name="Открыть каталог").click()
         expect(page.get_by_text("Найдено мест: 3")).to_be_visible()
         page.get_by_label("Поиск по каталогу").fill("ЛАБОРАТОРИИ")
         expect(page.get_by_text("Найдено мест: 1")).to_be_visible()
@@ -30,9 +35,9 @@ with sync_playwright() as pw:
         expect(page.get_by_text("Найдено мест: 3")).to_be_visible()
         page.set_viewport_size({"width": 390, "height": 844})
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-        page.goto("http://127.0.0.1:5173/#place/9999")
+        page.goto(origin + "/#place/9999")
         expect(page.get_by_role("alert")).to_contain_text("Такое место не найдено.")
-        page.goto("http://127.0.0.1:5173/")
+        page.goto(origin + "/#catalog")
         page.route("**/api/placements/", lambda route: route.abort())
         page.reload()
         expect(page.get_by_role("alert")).to_contain_text("Сервер не отвечает.")

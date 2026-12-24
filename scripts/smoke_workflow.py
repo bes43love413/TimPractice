@@ -29,6 +29,7 @@ from urllib.request import urlopen
 
 from playwright.sync_api import expect, sync_playwright
 from check_catalog_experience import check_catalog_experience
+from check_home_navigation import check_home_navigation, navigate_section
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -193,6 +194,7 @@ def verify(origin, password):
             errors = []
             for page in (student, curator, guest):
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
+            check_home_navigation(browser, origin, password)
             check_catalog_experience(browser, origin, password)
             check_catalog_search(guest, origin)
             check_comparison_return(guest, origin, login)
@@ -202,7 +204,7 @@ def verify(origin, password):
             expect(student.get_by_text("Войдите как студент, чтобы увидеть свои отзывы.")).to_be_visible()
             login(student, "demo_student")
             expect(student.get_by_role("heading", name="Мои отзывы")).to_be_visible()
-            student.get_by_role("link", name="Умный подбор").click()
+            navigate_section(student, "Умный подбор")
             expect(student.locator("#match-course")).to_have_value("")
             expect(student.locator(".match-card")).to_have_count(0)
             curator.goto(origin + "/#curator/applications")
@@ -211,7 +213,7 @@ def verify(origin, password):
             guest.goto(origin + "/#place/1")
             expect(guest.get_by_role("link", name="Все места практики")).to_have_attribute("href", "#catalog")
 
-            student.get_by_role("link", name="Каталог практики").click()
+            navigate_section(student, "Каталог практики")
             student.get_by_role("link", name="Ассистент в агрохимической лаборатории").click()
             student.get_by_label("Мотивация", exact=True).fill("Хочу исследовать почвенные пробы.")
             btn(student, "Подать заявку").click()
@@ -242,7 +244,7 @@ def verify(origin, password):
             apps = student.request.get(origin + "/api/applications/").json()
             assert len(apps) == 1 and (apps[0]["id"], apps[0]["status"]) == (application_id, "completed")
 
-            student.get_by_role("link", name="Мои отзывы").click()
+            navigate_section(student, "Мои отзывы")
             btn(student, "Оставить отзыв").click()
             student.get_by_label("Общая оценка").select_option("5")
             student.get_by_label("Какие задачи вы выполняли?").fill("Отбирал почвенные пробы.")

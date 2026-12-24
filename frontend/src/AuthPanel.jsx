@@ -23,6 +23,7 @@ const roleNames = {student:"Студент", curator:"Куратор"};
 export default function AuthPanel({session, setSession, open, onOpen, onClose, afterLogin}) {
   const [busy, setBusy] = useState(false);
   const dialog = useRef(null);
+  const guestButton = useRef(null);
   const [error,setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
@@ -70,6 +71,7 @@ export default function AuthPanel({session, setSession, open, onOpen, onClose, a
     setBusy(true);
     try {
       setSession(await changeSession("logout"));
+      requestAnimationFrame(()=>guestButton.current?.focus({preventScroll:true}));
     } catch (error) {
       setError(error instanceof TypeError ? "Сервер не отвечает." : error.message);
     } finally {
@@ -85,7 +87,7 @@ export default function AuthPanel({session, setSession, open, onOpen, onClose, a
   </div>;
 
   return <div className="auth" role="group" aria-label="Учётная запись">
-    <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={onOpen}>Вход</button>
+    <button ref={guestButton} type="button" aria-haspopup="dialog" aria-expanded={open} onClick={onOpen}>Вход</button>
     <dialog ref={dialog} className="cat-login-dialog" aria-labelledby="cat-login-title" onCancel={event=>{event.preventDefault(); close();}} onClick={event=>{if(event.target===event.currentTarget) close();}}>
       <div className="cat-login-body">
         <div className="cat-login-head"><p className="cat-kicker">TimPractice</p><button className="cat-dialog-close" type="button" aria-label="Закрыть окно входа" onClick={close}>×</button></div>
