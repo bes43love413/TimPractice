@@ -1,11 +1,9 @@
 import React, {useEffect, useRef, useState} from "react";
 
+import {ApplicationOverview} from "./ApplicationOverview.jsx";
+import {APPLICATION_STAGES, STATUS_LABELS as labels, replaceQueueRow, selectQueueRows} from "./applicationWorkspace.js";
+
 const queue = "/api/curator/applications/";
-const stages = [
-  ["submitted", "На рассмотрении"], ["returned", "На доработке"],
-  ["approved", "Согласована"], ["completed", "Практика подтверждена"],
-];
-const labels = Object.fromEntries(stages);
 const decisions = {
   approve: {label:"Согласовать", done:"Место согласовано."},
   return: {label:"Отправить на доработку", done:"Студенту отправлена причина возврата."},
@@ -59,12 +57,12 @@ function Case({row, onSaved, onRefresh}) {
       if (!ctrl.signal.aborted) setBusy(false);
     }
   }
-  return <article className="app-panel" aria-label={"Заявка №"+row.id}>
-    <div className="app-top"><p className="eyebrow">ЗАЯВКА №{row.id}</p>
+  return <article className="aw-record" data-status={row.status} aria-label={"Заявка №"+row.id}>
+    <div className="aw-record-status"><span className="aw-number">ЗАЯВКА №{row.id}</span>
       <span className={"status-badge "+row.status}>{labels[row.status] || row.status}</span></div>
-    <h2><a href={"#place/"+row.placement}>{row.placement_title}</a></h2>
-    <p className="subtle">Студент: <strong>{row.student_username}</strong> · Подана <time dateTime={row.created_at}>{shortDate.format(new Date(row.created_at))}</time></p>
-    <p className="field-name">Мотивация студента</p><p className="user-text">{row.motivation}</p>
+    <h2 className="aw-record-title"><a href={"#place/"+row.placement}>{row.placement_title}</a></h2>
+    <p className="aw-meta">Студент: <strong>{row.student_username}</strong> · Подана <time dateTime={row.created_at}>{shortDate.format(new Date(row.created_at))}</time></p>
+    <p className="aw-body-title">Мотивация студента</p><p className="user-text">{row.motivation}</p>
     {row.status==="returned" && <aside className="return-note"><strong>Причина возврата</strong><p className="user-text">{row.return_reason}</p></aside>}
     {!kind && <div className="decision-actions">
       {row.status==="submitted" && <><button className="submit" onClick={()=>open("approve")}>Согласовать</button>
@@ -83,42 +81,62 @@ function Case({row, onSaved, onRefresh}) {
   </article>;
 }
 
-function Queue({filter}) {
+function Queue() {
   const [result, setResult] = useState({});
   const [notice, setNotice] = useState("");
   const [version, setVersion] = useState(0);
+  const [filter, setFilter] = useState("submitted");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("oldest");
   const refresh = () => {setResult({});setNotice("");setVersion(v=>v+1);};
   useEffect(() => {
     const ctrl = new AbortController();
-    request(queue + (filter ? "?status=" + encodeURIComponent(filter) : ""), {signal:ctrl.signal}).then(rows => {
+    // Read the complete private queue once: counters describe all accessible rows,
+    // not the last filtered response or just the currently visible search results.
+    request(queue, {signal:ctrl.signal}).then(rows => {
       if (!Array.isArray(rows)) throw new Error("Не удалось прочитать очередь заявок.");
       if (!ctrl.signal.aborted) setResult({rows});
     }).catch(error=>{if (!ctrl.signal.aborted) setResult({issue:describe(error)});});
     return () => ctrl.abort();
-  }, [filter, version]);
+  }, [version]);
   function saved(updated, message) {
-    // POST does not return the username; preserve it from the authenticated queue response.
-    setResult(current=>({rows:current.rows.map(row=>row.id === updated.id ? {...row,...updated} : row)
-      .filter(row=>!filter || row.status===filter)}));
+    setResult(current => current.rows ? {rows:replaceQueueRow(current.rows, updated)} : current);
     setNotice("Заявка №"+updated.id+". "+message);
   }
   if (result.issue) return <div className="app-panel"><p role="alert">{result.issue}</p><button onClick={refresh}>Повторить загрузку очереди</button></div>;
   if (!result.rows) return <p className="app-panel" role="status">Загружаем очередь заявок…</p>;
-  return <><div className="app-toolbar"><p className="eyebrow">ЗАЯВОК В СПИСКЕ: {result.rows.length}</p><button onClick={refresh}>Обновить список</button></div>
+  const rows = selectQueueRows(result.rows, {status:filter, query, sort});
+  function clearFilters() {setFilter("");setQuery("");}
+  return <section className="aw-workspace" aria-label="Заявки студентов">
+    <ApplicationOverview rows={result.rows} selected={filter} onSelect={setFilter} title="Обзор очереди"/>
+    <div className="aw-tools" role="group" aria-label="Параметры очереди">
+      <label>Поиск в очереди<input type="search" value={query} onChange={e=>setQuery(e.target.value)}
+        placeholder="Логин, место или № заявки"/></label>
+      <label>Статус заявки<select value={filter} onChange={e=>setFilter(e.target.value)}>
+        <option value="">Все статусы</option>
+        {APPLICATION_STAGES.map(({value,label})=><option key={value} value={value}>{label}</option>)}
+      </select></label>
+      <label>Порядок заявок<select value={sort} onChange={e=>setSort(e.target.value)}>
+        <option value="oldest">Сначала ранние</option><option value="newest">Сначала новые</option><option value="student">По логину студента</option>
+      </select></label>
+    </div>
+    <div className="aw-list-head"><div><h2>Список заявок</h2>
+      <p className="aw-list-count" role="status">Показано: {rows.length} из {result.rows.length}</p></div>
+      <div className="aw-room-tools"><a href="#curator/reviews">К проверке отзывов →</a>
+        <button type="button" className="aw-utility" onClick={refresh}>Обновить список</button></div>
+    </div>
     {notice && <p className="success" role="status">{notice}</p>}
-    {result.rows.length ? result.rows.map(row=><Case key={row.id} row={row} onSaved={saved} onRefresh={refresh}/>) :
-      <div className="app-panel"><h2>{filter ? "Заявок с таким статусом пока нет" : "Очередь пока пуста"}</h2>
-        <p>{filter ? "Можно выбрать другой статус или посмотреть все заявки." : "Здесь появятся заявки, которые студенты отправят из каталога."}</p></div>}
-  </>;
+    {rows.length ? rows.map(row=><Case key={row.id} row={row} onSaved={saved} onRefresh={refresh}/>) :
+      <div className="aw-empty"><h2>{query.trim() ? "Ничего не найдено" : filter ? "Заявок с таким статусом пока нет" : "Очередь пока пуста"}</h2>
+        <p>{query.trim() ? "Проверьте логин или название места. Для точного поиска по номеру введите, например, №12." : filter ? "Можно выбрать другой статус или посмотреть все заявки." : "Здесь появятся заявки, которые студенты отправят из каталога."}</p>
+        {(query.trim() || filter) && <button type="button" className="aw-utility" onClick={clearFilters}>Показать все заявки</button>}
+      </div>}
+  </section>;
 }
 
 export default function CuratorApplications({session}) {
-  const [filter, setFilter] = useState("submitted");
   if (!session) return <p className="app-panel" role="status">Проверяем доступ к очереди…</p>;
   if (!session.authenticated || session.user?.role!=="curator") return <section className="app-panel"><h2>Очередь доступна только куратору</h2>
     <p>{session.authenticated ? "Для вашей роли очередь заявок недоступна." : "Войдите как куратор через кнопку «Вход»."}</p><a href="#catalog">Вернуться в каталог →</a></section>;
-  return <section aria-label="Заявки студентов"><div className="controls curator-filter"><label>Статус заявки
-    <select value={filter} onChange={event=>setFilter(event.target.value)}><option value="">Все статусы</option>
-      {stages.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label></div>
-    <Queue key={filter} filter={filter}/></section>;
+  return <Queue/>;
 }
