@@ -71,8 +71,12 @@ function App() {
     <OrganizationFeedback organizationId={data.organization.id} placementId={data.id}/>
     </>;
   if (!place && Array.isArray(data)) {
-    const q=query.toLocaleLowerCase("ru").trim();
-    const found=data.filter(p=>[p.title,p.organization.name,p.direction,p.skills,p.organization.district].some(v=>v.toLocaleLowerCase("ru").includes(q)));
+    const terms = query.toLocaleLowerCase("ru").split(/[\s,]+/u).filter(Boolean);
+    const found = terms.length ? data.filter(p => {
+      const fields = [p.title, p.organization.name, p.direction, p.skills, p.organization.district]
+        .map(value => value.toLocaleLowerCase("ru"));
+      return terms.every(term => fields.some(value => value.includes(term)));
+    }) : data;
     content=<><p className="counter" role="status">Найдено мест: {found.length}</p><div className="grid">
       {found.map(p=><article className="card" key={p.id}><span className="tag">{p.format_label}</span><p className="dir">{p.direction}</p>
       <h2><a href={"#place/"+p.id}>{p.title}</a></h2><p>{p.organization.name}</p><p className="district">{p.organization.district}</p>
