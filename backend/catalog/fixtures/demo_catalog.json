@@ -1,7 +1,7 @@
 [
-  {"model":"catalog.organization","pk":1,"fields":{"name":"Учебная агростанция «Северное поле»","district":"Дмитровский округ","description":"Демонстрационная организация: лаборатория и участок полевых наблюдений."}},
-  {"model":"catalog.organization","pk":2,"fields":{"name":"Учебный кооператив «Луговая долина»","district":"Клинский округ","description":"Демонстрационная организация: хозяйство с группой учёта и анализа данных."}},
-  {"model":"catalog.placement","pk":1,"fields":{"organization":1,"title":"Ассистент в агрохимической лаборатории","direction":"Агрономия","min_course":2,"work_format":"onsite","skills":"Отбор почвенных проб, ведение журнала наблюдений","stipend_rub":null}},
-  {"model":"catalog.placement","pk":2,"fields":{"organization":2,"title":"Практикант в группе агроданных","direction":"Прикладная информатика","min_course":2,"work_format":"hybrid","skills":"Таблицы, SQL, проверка данных","stipend_rub":25000}},
-  {"model":"catalog.placement","pk":3,"fields":{"organization":1,"title":"Наблюдатель полевых опытов","direction":"Агрономия","min_course":1,"work_format":"onsite","skills":"Ведение полевого дневника, наблюдение за растениями","stipend_rub":0}}
+  {"model":"catalog.organization","pk":1,"fields":{"name":"Учебная агростанция «Северное поле»","kind":"demo","district":"Дмитровский округ","description":"Демонстрационная организация: лаборатория и участок полевых наблюдений."}},
+  {"model":"catalog.organization","pk":2,"fields":{"name":"Учебный кооператив «Луговая долина»","kind":"demo","district":"Клинский округ","description":"Демонстрационная организация: хозяйство с группой учёта и анализа данных."}},
+  {"model":"catalog.placement","pk":1,"fields":{"organization":1,"title":"Ассистент в агрохимической лаборатории","direction":"Агрономия","min_course":2,"admission_status":"open","work_format":"onsite","skills":"Отбор почвенных проб, ведение журнала наблюдений","stipend_rub":null}},
+  {"model":"catalog.placement","pk":2,"fields":{"organization":2,"title":"Практикант в группе агроданных","direction":"Прикладная информатика","min_course":2,"admission_status":"open","work_format":"hybrid","skills":"Таблицы, SQL, проверка данных","stipend_rub":25000}},
+  {"model":"catalog.placement","pk":3,"fields":{"organization":1,"title":"Наблюдатель полевых опытов","direction":"Агрономия","min_course":1,"admission_status":"open","work_format":"onsite","skills":"Ведение полевого дневника, наблюдение за растениями","stipend_rub":0}}
 ]

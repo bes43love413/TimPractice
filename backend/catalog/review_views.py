@@ -139,11 +139,12 @@ class PublicScopeView(APIView):
 
     def published(self, pk, scope):
         """Сводка места не включает соседние места даже на том же предприятии."""
-        rows = Review.objects.filter(status=Review.Status.PUBLISHED)
+        rows = Review.objects.filter(status=Review.Status.PUBLISHED, application__placement__is_published=True,
+                                     application__placement__organization__is_published=True)
         if scope == "placement":
-            get_object_or_404(Placement.objects.values("pk"), pk=pk)
+            get_object_or_404(Placement.objects.public().values("pk"), pk=pk)
             return rows.filter(application__placement_id=pk)
-        get_object_or_404(Organization.objects.values("pk"), pk=pk)
+        get_object_or_404(Organization.objects.filter(is_published=True).values("pk"), pk=pk)
         return rows.filter(application__placement__organization_id=pk)
 
 
