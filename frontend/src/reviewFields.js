@@ -35,3 +35,18 @@ export function reviewPayload(form) {
 
 export const numberRu = n => new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 2}).format(n);
 export const validId = n => Number.isInteger(n) && n > 0;
+
+export const ratingChoices = [
+  [1, "Очень плохо", "Практика не оправдала ожиданий."],
+  [2, "Скорее плохо", "Было больше сложностей, чем пользы."],
+  [3, "Удовлетворительно", "Опыт оказался неоднозначным."],
+  [4, "Хорошо", "Практика в основном оправдала ожидания."],
+  [5, "Отлично", "Практика полностью оправдала ожидания."],
+];
+export const ratingDescription = rating => ratingChoices.find(([n]) => String(n) === String(rating))?.[2]
+  ?? "Оцените свой опыт в целом. 1 — самая низкая оценка, 5 — самая высокая.";
+export const reviewStatusHelp = {
+  pending: "Куратор проверяет анкету. До публикации её текст не виден в каталоге.",
+  returned: "Исправьте замечания куратора и отправьте анкету повторно.",
+  published: "Текст анкеты и оценка уже доступны в каталоге без имени автора.",
+};

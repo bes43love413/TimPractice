@@ -31,9 +31,29 @@ export function paymentInsight(amount, answered) {
 
 export function questionInsight(metric) {
   const {yes, answered, percent} = metric || {};
+  if (answered === 0 && yes === 0 && percent === null) return {value: 'Нет данных', note: 'Пока нет ответов', percent: null};
   if (!Number.isInteger(answered) || answered <= 0 || !Number.isInteger(yes) || yes < 0 || yes > answered ||
       !Number.isFinite(percent) || percent < 0 || percent > 100) {
-    return {value: 'Нет данных', note: 'Пока нет ответов', percent: null};
+    return {value: 'Нет данных', note: 'Ответы недоступны', percent: null};
   }
   return {value: numberRu(percent) + ' %', note: 'Ответили «да»: ' + numberRu(yes) + ' из ' + numberRu(answered), percent};
+}
+
+// No publication dates are exposed. Preserve the server sequence unless sorting by rating.
+export function arrangePublicRows(rows, rating = '', sort = 'default') {
+  const selected = rowsWithRating(rows, rating);
+  if (sort === 'highest') return [...selected].sort((a,b) => b.rating - a.rating);
+  if (sort === 'lowest') return [...selected].sort((a,b) => a.rating - b.rating);
+  return selected;
+}
+
+export function checkedStats(value) {
+  const count = value?.review_count;
+  if (!Number.isInteger(count) || count < 0 ||
+      !Number.isInteger(value.pay_answer_count) || value.pay_answer_count < 0 || value.pay_answer_count > count ||
+      (count === 0 ? value.average_rating !== null : !Number.isFinite(value.average_rating) || value.average_rating < 1 || value.average_rating > 5) ||
+      (value.pay_answer_count === 0 ? value.average_pay_rub !== null : !Number.isFinite(value.average_pay_rub) || value.average_pay_rub < 0)) {
+    throw Error('Сводка содержит неполные данные. Обновите отзывы.');
+  }
+  return value;
 }

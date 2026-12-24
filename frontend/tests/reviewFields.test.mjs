@@ -35,3 +35,13 @@ test("страницы отзывов принимают только внутр
   for (const id of [null, 0, -1, 1.1, "1"]) assert.equal(validId(id), false);
   assert.equal(validId(1), true);
 });
+
+test('accessible rating descriptions correspond to the real 1–5 scale and lifecycle statuses', async () => {
+  const {ratingChoices,ratingDescription,reviewStatusHelp} = await import('../src/reviewFields.js');
+  assert.deepEqual(ratingChoices.map(([value])=>value),[1,2,3,4,5]);
+  assert.match(ratingDescription(''),/1.*5/u);
+  assert.equal(ratingDescription('5'),ratingChoices[4][2]);
+  assert.match(reviewStatusHelp.pending,/не виден/u);
+  assert.match(reviewStatusHelp.returned,/повторно/u);
+  assert.match(reviewStatusHelp.published,/без имени/u);
+});

@@ -30,3 +30,24 @@ test('an unanswered pay item is not an unpaid practice, and explicit zero partic
   assert.deepEqual(paymentInsight(0,1), {value:'0 ₽', note:'Указана нулевая оплата. Ответов об оплате: 1.'});
   assert.equal(paymentInsight(12000.25,2).value.replace(/\s/gu,''), '12000,25₽');
 });
+
+test('sorts only available ratings and preserves server order for equal ratings', async () => {
+  const {arrangePublicRows} = await import('../src/reviewInsights.js');
+  const rows = [{rating:2,tasks:'first'},{rating:5,tasks:'second'},{rating:4,tasks:'third'},{rating:5,tasks:'fourth'}];
+  assert.deepEqual(arrangePublicRows(rows,'','highest').map(x=>x.tasks),['second','fourth','third','first']);
+  assert.deepEqual(arrangePublicRows(rows,'','lowest').map(x=>x.tasks),['first','third','second','fourth']);
+  assert.deepEqual(arrangePublicRows(rows,'5','lowest').map(x=>x.tasks),['second','fourth']);
+  assert.deepEqual(arrangePublicRows(rows),rows);
+  assert.equal(rows[0].tasks,'first');
+});
+
+test('missing statistics are never mistaken for a genuinely empty set', async () => {
+  const {checkedStats, questionInsight} = await import('../src/reviewInsights.js');
+  const metrics = {review_count:0,average_rating:null,pay_answer_count:0,average_pay_rub:null};
+  assert.deepEqual(checkedStats(metrics),metrics);
+  assert.throws(()=>checkedStats({}));
+  assert.throws(()=>checkedStats({...metrics,review_count:1}));
+  assert.throws(()=>checkedStats({...metrics,pay_answer_count:1,average_pay_rub:0}));
+  assert.equal(questionInsight(undefined).note,'Ответы недоступны');
+  assert.equal(questionInsight({yes:0,answered:0,percent:null}).note,'Пока нет ответов');
+});

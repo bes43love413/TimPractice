@@ -65,3 +65,29 @@
   .rv .rv-scope { gap:6px; }
   .rv .rv-scope button { min-height:40px; }
 }
+.rv :is(button,input,textarea,select,summary):focus-visible { outline:3px solid #347a49; outline-offset:3px; }
+.rv .rv-form :is(input,select) { min-height:44px; }
+.rv .rv-actions button,.rv .rv-scope button,.rv .rv-rating-filter select { min-height:44px; }
+.rv .rv-form fieldset,.rv .rv-rating-entry,.rv .rv-heading>* { min-width:0; }
+.rv .rv-rating-entry { background:#f3f6eb; border:1px solid #ccd9c5; border-radius:12px; padding:12px 16px; }
+.rv .rv-rating-entry label { margin-top:0; }
+.rv .rv-rating-entry select { max-width:100%; }
+.rv .rv-rating-scale { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+.rv .rv-rating-scale span { text-align:center; font-weight:650; color:#4f6253; border:1px solid #b9c9b3; background:#fffefa; border-radius:5px; padding:4px; }
+.rv .rv-rating-scale span.chosen { background:#285a3c; border-color:#285a3c; color:#fff; }
+.rv .rv-rating-entry .rv-note { margin:8px 0 0; }
+.rv .rv-task-hint { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; font-size:.8rem; color:#526356; margin:-5px 0 10px; }
+.rv .rv-task-hint span:last-child { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.rv .rv-status-help { color:#405344; font-size:.88rem; padding:10px 12px; background:#f2f5ee; border-radius:8px; overflow-wrap:anywhere; }
+.rv .rv-loading { display:flex; align-items:center; gap:9px; color:#405344; padding:10px 0; }
+.rv .rv-loading span { width:13px; height:13px; background:#b9d1a9; border-radius:100%; flex:none; }
+.rv .rv-text-controls { display:flex; gap:8px 14px; flex-wrap:wrap; }
+.rv .rv-rating-filter select { min-width:0; max-width:100%; }
+.rv .rv-partial { padding:12px 14px; margin:0 0 12px; border-left:3px solid #8da77c; background:#f3f5ec; }
+.rv .rv-partial p { color:#405344; font-size:.88rem; margin-bottom:8px; }
+@media(max-width:600px) {
+  .rv .rv-text-controls,.rv .rv-rating-filter { width:100%; }
+  .rv .rv-rating-filter { display:grid; grid-template-columns:minmax(0,1fr); gap:3px; }
+  .rv .rv-rating-filter select { width:100%; }
+  .rv .rv-form .rv-actions button { min-width:0; white-space:normal; }
+}
