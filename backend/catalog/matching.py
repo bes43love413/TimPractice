@@ -2,6 +2,7 @@
 from fractions import Fraction
 from unicodedata import normalize
 
+from django.db.models import Q
 from rest_framework import serializers
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -75,7 +76,8 @@ def assess(key, pref, place):
         found = [label for token, label in wanted.items() if token in pref]
         portion = Fraction(len(found), len(wanted))
         status = 'matched' if portion == 1 else 'partial' if portion else 'unmatched'
-        detail = f'Совпало навыков: {len(found)} из {len(wanted)}.'
+        caption = 'Совпало тем из источника' if getattr(place, 'reference', None) else 'Совпало навыков'
+        detail = f'{caption}: {len(found)} из {len(wanted)}.'
         if found:
             detail += ' Подтверждены анкетой: ' + ', '.join(found) + '.'
         return status, portion, detail
@@ -120,9 +122,10 @@ class PlacementMatches(APIView):
         prefs.is_valid(raise_exception=True)
         data = prefs.validated_data
         course = data['course']
-        eligible = Placement.objects.select_related('organization').filter(min_course__lte=course)
+        eligible = Placement.objects.public().select_related('organization', 'reference').filter(
+            Q(min_course__lte=course) | Q(min_course__isnull=True, reference__isnull=False))
         results = [match(place, data) for place in eligible]
         results.sort(key=lambda result: (-(result['score_percent'] or 0), result['placement']['id']))
         return Response({'eligible_count': len(results),
-                         'excluded_by_course': Placement.objects.filter(min_course__gt=course).count(),
+                         'excluded_by_course': Placement.objects.public().filter(min_course__gt=course).count(),
                          'results': results}, headers={'Cache-Control': 'no-store'})

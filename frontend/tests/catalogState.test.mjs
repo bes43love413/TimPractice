@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compareHash, courseLabel, favoriteKey, listUrl, money, parseIds, ratingLabel, readFavorites, searchAndSort, sourceUrl, toggleId, writeFavorites} from "../src/catalogState.js";
+import {admissionLabel, canApply, cardTypeLabel, compareHash, courseLabel, favoriteKey, listUrl, money, parseIds, ratingLabel, readFavorites, searchAndSort, sourceUrl, toggleId, writeFavorites} from "../src/catalogState.js";
 const places = [
   {id:1,title:"Опыт",organization:{name:"Северное поле", district:"Дмитровский"}, skills:"Посев", stipend_rub:null, average_rating:null},
   {id:2,title:"Агроданные",organization:{name:"Долина",district:"Клинский"},direction:"Информатика",skills:"Таблицы, SQL",stipend_rub:25000, average_rating:4.5,review_count:2},
@@ -43,4 +43,19 @@ test("сравнивать можно только 2–3 разных места
   assert.equal(compareHash([3,1,2]),"#compare/3,1,2"); assert.equal(compareHash([1,2]),"#compare/1,2");
   for (const arr of [[1],[1,1],[0,2],[4,2,5,8]]) assert.equal(compareHash(arr),null);
   assert.equal(sourceUrl("https://example.com/place"),"https://example.com/place"); assert.equal(sourceUrl("javascript:alert(1)"),null);
+});
+
+test("подача разрешена только при явно положительном серверном флаге", () => {
+  assert.equal(canApply({can_apply:true}), true);
+  for (const row of [{can_apply:false}, {}, {can_apply:"true"}, null]) assert.equal(canApply(row), false);
+  assert.equal(cardTypeLabel({card_type:"demo"}), "Учебное место");
+  assert.equal(cardTypeLabel({card_type:"vacancy"}), "Реальное место");
+  assert.equal(cardTypeLabel({reference:{label:"Опыт практики"}}), "Опыт практики");
+  assert.equal(cardTypeLabel({}), "Тип места не уточнён");
+  assert.equal(admissionLabel({}), "Приём не подтверждён");
+  assert.equal(admissionLabel({admission_label:"Приём закрыт"}), "Приём закрыт");
+});
+test("новые поля поиска: город и дополнительные требования", () => {
+  const row = {...places[0], organization:{...places[0].organization, city:"Черноголовка"}, requirements:"Ведение журнала"};
+  assert.deepEqual(ids(searchAndSort([row,...places.slice(1)],"Черноголовка журнала","catalog")),[1]);
 });

@@ -1,5 +1,5 @@
 import React, {useId, useState} from "react";
-import {compareHash, courseLabel, emptyFilters, money, ratingLabel, searchAndSort, sourceUrl, toggleId} from "./catalogState.js";
+import {admissionLabel, canApply, cardTypeLabel, compareHash, courseLabel, emptyFilters, money, ratingLabel, searchAndSort, sourceUrl, toggleId} from "./catalogState.js";
 
 const formats = [["","Все форматы"],["onsite","На площадке"],["hybrid","Гибридный"],["remote","Удалённый"]];
 const payments = [["","Любая оплата"],["paid","С оплатой"],["unpaid","Без оплаты"],["unknown","Не указана"]];
@@ -47,7 +47,7 @@ function FieldPlan() {
 export function CatalogHero() {
   return <section className="cat-hero" aria-labelledby="catalog-title"><div className="cat-hero-copy">
     <p className="cat-kicker"><span className="cat-rule"/>Каталог мест</p><h1 id="catalog-title">Где пройти практику?</h1>
-    <p>Выберите место по задачам, курсу и условиям. Сохраните подходящие варианты, чтобы сравнить их позже.</p>
+    <p>Найдите места по задачам, курсу и условиям. Справочные примеры не означают открытый набор. Сохраните варианты для сравнения.</p>
     <a className="cat-hero-link" href="#match">Подобрать практику под свои навыки <Icon name="arrow" size={16}/></a>
   </div><FieldPlan/></section>;
 }
@@ -74,7 +74,7 @@ function Bookmark({place, favorites, full=false}) {
   </button>;
 }
 function Category({place}) {
-  return <span className="cat-tag">{place.reference ? (place.reference.label || "Справочная карточка") : place.format_label || "Формат не указан"}</span>;
+  return <span className="cat-tag">{cardTypeLabel(place)}</span>;
 }
 function PlacementCard({place, favorites, fromSaved=false, comparison}) {
   const rating = ratingLabel(place.average_rating, place.review_count);
@@ -82,9 +82,9 @@ function PlacementCard({place, favorites, fromSaved=false, comparison}) {
     {place.direction && <p className="cat-direction">{place.direction}</p>}
     <h2><a href={(fromSaved ? "#favorites/place/" : "#place/")+place.id}>{place.title}</a></h2>
     <p className="cat-org">{place.organization?.name}</p>
-    {place.organization?.district && <p className="cat-location"><Icon name="pin" size={15}/>{place.organization.district}</p>}
+    {(place.organization?.city || place.organization?.district) && <p className="cat-location"><Icon name="pin" size={15}/>{place.organization.city || place.organization.district}</p>}
     <div className="cat-card-tail">{rating && <p className="cat-rating"><Icon name="star" size={14}/>{rating}</p>}
-    {place.reference && <p className="cat-ref-hint">Открытый набор не подтверждён</p>}
+    <p className="cat-ref-hint">{admissionLabel(place)}</p><p>{place.format_label || "Формат не указан"}</p>
     <footer><span>{courseLabel(place.min_course)}</span><strong>{money(place.stipend_rub)}</strong></footer>
     {comparison && <label className="cat-choice"><input type="checkbox" aria-label={"Сравнить: "+place.title} checked={comparison.checked} disabled={comparison.disabled} onChange={comparison.onChange}/>Сравнить</label>}</div>
   </article>;
@@ -120,16 +120,29 @@ export function FavoritesPage({data,favorites}) {
 export function PlacementDetail({place, favorites, insideComparison, application, feedback}) {
   const reference = place.reference;
   const sourceList = Array.isArray(reference?.sources) ? reference.sources : [];
+  const website = sourceUrl(place.organization?.website);
+  const infoSource = sourceUrl(place.organization?.info_source);
+  const admissionSource = sourceUrl(place.admission_source);
   return <><article className="cat-detail"><div className="cat-detail-title"><div><Category place={place}/>
       <h1>{place.title}</h1><p className="cat-detail-org">{place.organization?.name}</p></div><Bookmark place={place} favorites={favorites} full/></div>
     <div className="cat-detail-layout"><section><h2>О месте практики</h2>{place.organization?.description && <p>{place.organization.description}</p>}
-      <h3>Навыки</h3><p>{place.skills || "Навыки не указаны."}</p>
-      {reference && <div className="cat-ref"><h3>Справочная карточка</h3><p>Открытый набор не подтверждён. Подать заявку через TimPractice нельзя.</p>
-        {reference.summary && <p>{reference.summary}</p>}
-        {sourceList.length>0 && <ul>{sourceList.map((source,i) => {const url=sourceUrl(source.url);return <li key={i}>{url?<a href={url}>{source.label || "Источник"}</a>:(source.label || "Источник")}{source.date && " · "+source.date}</li>;})}</ul>}</div>}
-    </section><aside><h2>Условия</h2><dl className="cat-facts">{[["Район",place.organization?.district || "Не указан"],["Направление",place.direction || "Не указано"],["Минимальный курс",place.min_course == null ? "Не указан" : place.min_course+" курс"],["Формат",place.format_label || "Не указан"],["Оплата",money(place.stipend_rub)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></aside></div>
+      <h3>{reference ? "Темы практики по источнику" : "Навыки"}</h3><p>{place.skills || "Навыки не указаны."}</p>
+      <h3>Дополнительные требования</h3><p>{place.requirements || "Не указаны."}</p>
+      {website && <p><a href={website}>Официальная страница организации</a></p>}
+      {infoSource && <p><a href={infoSource}>Источник сведений об организации</a>{place.organization.info_checked_on
+        ? " · проверено " + place.organization.info_checked_on : " · дата проверки не указана"}</p>}
+      <h3>Доступность</h3><p>{admissionLabel(place)}</p>
+      {admissionSource && <p><a href={admissionSource}>Источник подтверждения приёма</a></p>}
+      {place.admission_checked_on && <p>Подтверждение проверено: {place.admission_checked_on}</p>}
+      {place.admission_valid_until && <p>Срок приёма: {place.admission_valid_until}</p>}
+      {reference && <section className="cat-ref" aria-label="Сведения о практике"><h3>Справочная карточка</h3><p>Открытый набор не подтверждён. Подать заявку через TimPractice нельзя.</p>
+        {reference.summary && <p>{reference.summary}</p>}<p>Дата проверки: {reference.checked_on || "Не указана"}</p>
+        {sourceList.length>0 && <ul>{sourceList.map((source,i) => {const url=sourceUrl(source.url);return <li key={i}>{url?<a href={url}>{source.label || "Источник"}</a>:(source.label || "Источник")}{source.date && " · "+source.date}</li>;})}</ul>}</section>}
+    </section><aside><h2>Условия</h2><dl className="cat-facts">{[["Город / населённый пункт",place.organization?.city || "Не указан"],["Район / регион",place.organization?.district || "Не указан"],["Направление",place.direction || "Не указано"],["Минимальный курс",place.min_course == null ? "Не указан" : place.min_course+" курс"],["Формат",place.format_label || "Не указан"],["Оплата",money(place.stipend_rub)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></aside></div>
     {!insideComparison && <div className="cat-detail-actions"><a className="cat-text-link" href={"#compare/"+place.id}><Icon name="compare" size={16}/>Добавить это место к сравнению <Icon name="arrow" size={16}/></a></div>}
-  </article>{!reference && application}{feedback}</>;
+  </article>{canApply(place) ? application : <section className="cat-guest"><div>
+    <h2>Заявка на практику</h2><p>{admissionLabel(place)}. Подать заявку через TimPractice нельзя.</p></div>
+    <button className="cat-primary-link" type="button" disabled>Подача заявки недоступна</button></section>}{feedback}</>;
 }
 export function GuestApplication({onLogin}) {
   return <section className="cat-guest"><div><p className="cat-kicker"><span className="cat-rule"/>Следующий шаг</p><h2>Заявка на практику</h2><p>Войдите как студент. Форма откроется здесь, и искать место заново не придётся.</p></div>

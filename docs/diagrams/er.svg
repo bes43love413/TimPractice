@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="885" viewBox="0 0 1160 885" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="885" viewBox="0 0 1600 885" role="img" aria-labelledby="title desc">
   <title id="title">ER-01. TimPractice: логическая модель данных</title>
-  <desc id="desc">Организация объединяет места; место и студент связаны через заявку. Отзыв может существовать только у одной заявки. Студент и куратор используют учётные записи и группы Django.</desc>
-  <rect x="0" y="0" width="1160" height="885" fill="#F9FBFA" />
+  <desc id="desc">Организация объединяет места; место и студент связаны через заявку. Справочный материал может относиться только к одному месту. Отзыв может существовать только у одной заявки. Студент и куратор используют учётные записи и группы Django.</desc>
+  <rect x="0" y="0" width="1600" height="885" fill="#F9FBFA" />
   <text x="42" y="44" fill="#133D33" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start">ER-01  /  Логическая модель данных TimPractice</text>
   <text x="42" y="75" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start">Число рядом с концом связи показывает, сколько записей на этой стороне соответствует одной записи на другой.</text>
   <g id="organization">
@@ -20,9 +20,22 @@
     <text x="696" y="136" fill="#205C50" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">Место практики · Placement</text>
     <text x="696" y="158" fill="#205C50" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="400" text-anchor="start">catalog_placement</text>
     <text x="696" y="190" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">PK  id   ·   FK  organization_id</text>
-    <text x="696" y="214" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">title, direction, min_course</text>
-    <text x="696" y="238" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">work_format, skills, stipend_rub?</text>
+    <text x="696" y="214" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">title, direction, min_course?</text>
+    <text x="696" y="238" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">work_format?, skills, stipend_rub?</text>
     <text x="696" y="262" fill="#1B3634" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">UQ  (organization_id, title)</text>
+  </g>
+  <g id="practice-reference" font-family="DejaVu Sans, sans-serif">
+    <path d="M1119 202 H1220" fill="none" stroke="#205C50" stroke-width="1.5"/>
+    <text x="1128" y="194" fill="#205C50" font-size="13">1</text>
+    <text x="1180" y="194" fill="#205C50" font-size="13">0..1</text>
+    <rect x="1220" y="112" width="337" height="166" rx="10" fill="white" stroke="#205C50" stroke-width="1.5"/>
+    <rect x="1221" y="113" width="335" height="54" rx="9" fill="#E4F0EC"/>
+    <text x="1234" y="136" fill="#205C50" font-size="18" font-weight="700">Справочный материал</text>
+    <text x="1234" y="158" fill="#205C50" font-size="13">catalog_practicereference</text>
+    <g fill="#1B3634" font-size="14">
+      <text x="1234" y="190">PK  key</text><text x="1234" y="214">FK, UQ  placement_id</text>
+      <text x="1234" y="238">kind, summary</text><text x="1234" y="262">sources (JSON)</text>
+    </g>
   </g>
   <g id="user">
     <rect x="42" y="393" width="437" height="118" rx="10" fill="white" stroke="#354A64" stroke-width="1.5" />
