@@ -27,7 +27,7 @@ class PlacementList(generics.ListAPIView):
         filters = CatalogFilters(data=self.request.query_params)
         filters.is_valid(raise_exception=True)
         options = filters.validated_data
-        places = Placement.objects.select_related("organization")
+        places = Placement.objects.public().select_related("organization", "reference")
         if "work_format" in options:
             places = places.filter(work_format=options["work_format"])
         if "course" in options:
@@ -46,4 +46,4 @@ class PlacementList(generics.ListAPIView):
 class PlacementDetail(generics.RetrieveAPIView):
     permission_classes = [AllowAny]
     serializer_class = PlacementSerializer
-    queryset = Placement.objects.select_related("organization")
+    queryset = Placement.objects.public().select_related("organization", "reference")

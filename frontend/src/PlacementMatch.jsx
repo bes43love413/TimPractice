@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {buildMatchQuery, catalogChoices, formatNames, initialPreferences, isSelectedSkill,
   matchResponse, preferenceCount, stipendLabel, toggleSkill} from './matchPreferences.js';
+import {admissionLabel, cardTypeLabel} from './catalogState.js';
 import './placement-match.css';
 
 const labels = {course: 'Курс', direction: 'Направление', skills: 'Навыки', work_format: 'Формат', min_stipend_rub: 'Оплата'};
@@ -11,13 +12,14 @@ function MatchCard({entry}) {
   const total = criteria.reduce((sum, item) => sum + item.weight, 0);
   return <article className="match-card">
     <div className="match-card-head">
-      <div><p className="match-kicker">{placement.organization.name}</p>
+      <div><p className="match-kicker">{placement.organization.name} · {cardTypeLabel(placement)}</p>
         <h3><a href={'#match/place/' + placement.id}>{placement.title}</a></h3></div>
       {score !== null && <div className="match-score" aria-label={'Совпадение: ' + score + '%'}>
         <span>{score}<small>%</small></span><i aria-hidden="true"><b style={{width: score + '%'}}/></i>
       </div>}
     </div>
-    <p className="match-conditions">{[placement.organization.district, placement.format_label, stipendLabel(placement.stipend_rub)].filter(Boolean).join(' · ')}</p>
+    <p className="match-conditions">{[placement.organization.city || placement.organization.district, placement.format_label, stipendLabel(placement.stipend_rub)].filter(Boolean).join(' · ')}</p>
+    <p>{admissionLabel(placement)}{placement.min_course == null ? ", требования к курсу не указаны" : ""}</p>
     {criteria.length > 0 && <details className="match-explain">
       <summary>Из чего сложилась оценка</summary><ul>
         {criteria.map(c => <li key={c.key}>
@@ -50,7 +52,7 @@ function QueryGuide({count}) {
   return <aside className="match-guide" aria-label="Как работает подбор">
     <p className="match-kicker">Как читать результат</p>
     <h2>Сначала курс.<br/> Затем ваши пожелания.</h2>
-    <p>Если курс подходит, место останется в списке, даже когда его условия не совпадают с пожеланиями.</p>
+    <p>Если курс подходит, место останется в списке, даже когда его условия не совпадают с пожеланиями. Справочные примеры с неизвестным курсом отмечены отдельно.</p>
     <div className="match-guide-foot"><strong>{count} из 4</strong><span>пожеланий указано</span></div>
     <details><summary>Как считается процент?</summary>
       <p>У направления вес 40, навыков 30, формата 20, оплаты 10. Учитываются только заполненные поля. Для навыков важна доля требований места, которые вы покрываете.</p>
@@ -65,12 +67,12 @@ function MatchResults({response, dirty, busy}) {
   return <section className="match-results" aria-label="Результаты подбора" aria-busy={busy}>
     <p className="match-announcement" role="status">{busy ? 'Ищем места в каталоге…' :
       dirty ? 'Пожелания изменились. Нажмите «Подобрать места», чтобы обновить список.' :
-      response ? 'Доступно по курсу: ' + response.eligible_count + '.' : ''}</p>
-    {results && !dirty && <><h2>{results.length ? 'Места для вашего курса' : 'Для этого курса мест пока нет'}</h2>
+      response ? 'Мест и справочных примеров: ' + response.eligible_count + '.' : ''}</p>
+    {results && !dirty && <><h2>{results.length ? 'Результаты подбора' : 'Для этого курса мест пока нет'}</h2>
       {!results.length ? <div className="match-empty"><p>По курсу не подошло ни одно место. Изменение навыков или суммы оплаты не снимет это ограничение.</p>
         <a href="#catalog">Посмотреть весь каталог</a></div> : <>
         <p className="match-results-help">{ranked ? results.every(row => row.score_percent === 0)
-          ? 'По вашим пожеланиям совпадений нет. Эти места всё равно доступны по курсу.'
+          ? 'По вашим пожеланиям совпадений нет. Это варианты из каталога, не подтверждение набора.'
           : 'Сначала места с наибольшим совпадением. Откройте расчёт под карточкой, чтобы увидеть причину.'
           : 'Пока выбран только курс, поэтому процента нет. Добавьте пожелания, чтобы сравнить условия.'}</p>
         <div className="match-list">{results.map(entry => <MatchCard key={entry.placement.id} entry={entry}/>)}</div>
