@@ -3,6 +3,7 @@ import {buildMatchQuery, catalogChoices, formatNames, initialPreferences, isSele
   matchResponse, preferenceCount, stipendLabel, toggleSkill} from './matchPreferences.js';
 import {admissionLabel, cardTypeLabel} from './catalogState.js';
 import './placement-match.css';
+import {apiErrorMessage} from './apiErrors.js';
 
 const labels = {course: 'Курс', direction: 'Направление', skills: 'Навыки', work_format: 'Формат', min_stipend_rub: 'Оплата'};
 const statusLabels = {matched: 'Совпадает', partial: 'Частично', unmatched: 'Не совпадает', unknown: 'Нет данных'};
@@ -126,13 +127,8 @@ export default function PlacementMatch() {
     try {
       const res = await fetch('/api/placements/match/?' + query, {signal: request.signal});
       if (!res.ok) {
-        let message = 'Не удалось получить подборку. Попробуйте ещё раз.';
-        if (res.status === 400) {
-          const detail = await res.json().catch(() => null);
-          if (detail && typeof detail === 'object') message = Object.entries(detail)
-            .map(([key,v]) => (labels[key] || 'Параметры') + ': ' + (Array.isArray(v) ? v.join(' ') : v)).join(' ');
-        }
-        throw Error(message);
+        const detail = await res.json().catch(() => null);
+        throw new Error(apiErrorMessage(detail, 'Не удалось получить подборку. Попробуйте ещё раз.', labels));
       }
       const result = matchResponse(await res.json());
       if (current.current === request && !request.signal.aborted) setResponse(result);

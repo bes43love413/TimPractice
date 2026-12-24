@@ -9,6 +9,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 
+from .api_errors import CSRF_MESSAGE, json_error
 from .roles import domain_role
 
 
@@ -38,21 +39,23 @@ def current_session(request):
 @csrf_protect
 def session_login(request):
     if request.content_type != "application/json":
-        return JsonResponse({"detail": "Ожидается JSON."}, status=415)
+        return json_error(415)
     try:
         values = json.loads(request.body)
     except (ValueError, RecursionError):
-        return JsonResponse({"detail": "Некорректный JSON."}, status=400)
+        return json_error(400, code="parse_error", detail="Некорректный JSON.")
     if not isinstance(values, dict):
-        return JsonResponse({"detail": "Укажите логин и пароль."}, status=400)
+        return json_error(400, code="validation_error", detail="Укажите логин и пароль.",
+                          errors={"non_field_errors": ["Укажите логин и пароль."]})
     username = values.get("username")
     password = values.get("password")
     if (not isinstance(username, str) or not 1 <= len(username.strip()) <= 150
             or not isinstance(password, str) or not 1 <= len(password) <= 1024):
-        return JsonResponse({"detail": "Укажите логин и пароль."}, status=400)
+        return json_error(400, code="validation_error", detail="Укажите логин и пароль.",
+                          errors={"non_field_errors": ["Укажите логин и пароль."]})
     user = authenticate(request, username=username.strip(), password=password)
     if user is None:
-        return JsonResponse({"detail": "Неверный логин или пароль."}, status=401)
+        return json_error(401, code="invalid_credentials", detail="Неверный логин или пароль.")
     login(request, user)
     return JsonResponse(session_data(user))
 
@@ -67,6 +70,6 @@ def session_logout(request):
 
 @never_cache
 def csrf_rejected(request, reason=""):
-    if request.path.startswith("/api/auth/"):
-        return JsonResponse({"detail": "Не удалось подтвердить безопасность запроса. Обновите страницу и повторите."}, status=403)
+    if request.path_info.startswith("/api/"):
+        return json_error(403, code="csrf_failed", detail=CSRF_MESSAGE)
     return csrf_failure(request, reason=reason)
