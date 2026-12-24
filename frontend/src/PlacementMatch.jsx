@@ -10,7 +10,7 @@ function stipend(value) {
 function MatchCard({entry}) {
   const {placement, score_percent: score, criteria} = entry;
   return <article className="match-card">
-    <div className="match-card-head"><div><p className="match-kicker">{placement.organization.name}</p><h3><a href={'#place/' + placement.id}>{placement.title}</a></h3></div>
+    <div className="match-card-head"><div><p className="match-kicker">{placement.organization.name}</p><h3><a href={'#match/place/' + placement.id}>{placement.title}</a></h3></div>
       {score !== null && <span className="match-score" aria-label={`Совпадение: ${score}%`}>{score}% <small>совпадения</small></span>}</div>
     <p className="match-conditions">{[placement.organization.district, placement.format_label, stipend(placement.stipend_rub)].filter(Boolean).join(' · ')}</p>
     {criteria.length > 0 && <details className="match-explain"><summary>Из чего сложилась оценка</summary><ul>

@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from "react";
+import React, {Activity, useEffect, useState} from "react";
 import {createRoot} from "react-dom/client";
 import AuthPanel from "./AuthPanel.jsx";
 import StudentApplications from "./StudentApplications.jsx";
@@ -10,17 +10,17 @@ import "./style.css";
 
 const formats = [["","Все форматы"],["onsite","На площадке"],["hybrid","Гибридный"],["remote","Удалённый"]];
 const pay = value => value === null ? "Оплата не указана" : value === 0 ? "Без оплаты" : new Intl.NumberFormat("ru-RU").format(value) + " ₽ / мес.";
+const comparisonRoute = /^(compare(?:\/(\d+))?)(?:\/place\/(\d+))?$/;
 function getRoute() {
   if (window.location.hash === "#applications") return "applications";
   if (window.location.hash === "#curator/applications") return "curator";
   if (window.location.hash === "#reviews") return "reviews";
   if (window.location.hash === "#curator/reviews") return "moderation";
   if (window.location.hash === "#match") return "match";
-  if (window.location.hash === "#compare") return "compare";
-  const compare = window.location.hash.match(/^#compare\/(\d+)$/);
-  if (compare) return "compare/" + compare[1];
-  const match = window.location.hash.match(/^#place\/(\d+)$/);
-  return match ? match[1] : null;
+  const hash = window.location.hash.slice(1);
+  if (comparisonRoute.test(hash)) return hash;
+  const detail = window.location.hash.match(/^#(match\/)?place\/(\d+)$/);
+  return detail ? (detail[1] ? "match/place/" + detail[2] : detail[2]) : null;
 }
 function App() {
   const [route, setRoute] = useState(getRoute);
@@ -29,10 +29,12 @@ function App() {
   const studentReviews = route === "reviews";
   const curatorReviews = route === "moderation";
   const isWorkspace = myApplications || curatorQueue || studentReviews || curatorReviews;
-  const comparison = route === "compare" || route?.startsWith("compare/");
+  const [, compareOrigin, initialId, comparePlace] = route?.match(comparisonRoute) ?? [];
+  const comparison = Boolean(compareOrigin && !comparePlace);
   const matching = route === "match";
   const specialPublic = comparison || matching;
-  const place = isWorkspace || specialPublic ? null : route;
+  const fromMatch = route?.startsWith("match/place/");
+  const place = isWorkspace || specialPublic ? null : fromMatch ? route.slice("match/place/".length) : (comparePlace ?? route);
   const [session, setSession] = useState(null);
   const student = session?.user?.role === "student";
   const curator = session?.user?.role === "curator";
@@ -64,7 +66,7 @@ function App() {
   if (place && data) content = <><article className="detail"><span className="tag">{data.format_label}</span>
     <h1>{data.title}</h1><p className="org">{data.organization.name}</p><p>{data.organization.description}</p>
     <dl>{[["Регион практики", data.organization.district],["Направление",data.direction],["Минимальный курс",data.min_course],
-      ["Навыки",data.skills],["Предлагаемая оплата",pay(data.stipend_rub)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p><a href={"#compare/"+data.id}>Добавить это место к сравнению →</a></p></article>
+      ["Навыки",data.skills],["Предлагаемая оплата",pay(data.stipend_rub)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>{!comparePlace && <p><a href={"#compare/"+data.id}>Добавить это место к сравнению →</a></p>}</article>
     <StudentApplications key={JSON.stringify([session?.user?.username,place])} session={session} placement={data.id}/>
     <OrganizationFeedback organizationId={data.organization.id} placementId={data.id}/>
     </>;
@@ -82,22 +84,26 @@ function App() {
   if (curatorQueue) content = <CuratorApplications key={session?.user?.username} session={session}/>;
   if (studentReviews) content = student ? <StudentReviews session={session}/> : <p role="status">Войдите как студент, чтобы увидеть свои отзывы.</p>;
   if (curatorReviews) content = curator ? <CuratorReviews session={session}/> : <p role="status">Войдите как куратор для проверки отзывов.</p>;
-  if (comparison) content = <PlacementComparison key={route} initialId={route.includes("/") ? Number(route.split("/")[1]) : undefined}/>;
-  if (matching) content = <PlacementMatch/>;
   return <><header><div className="bar"><a className="brand" href="#catalog"><b>Т</b> TimPractice</a><AuthPanel session={session} setSession={setSession}/></div></header>
     {<nav aria-label="Разделы TimPractice" className="student-nav"><div>
-      <a href="#catalog" aria-current={!isWorkspace && !specialPublic ? "page" : undefined}>Каталог практики</a>
-      <a href="#match" aria-current={matching ? "page" : undefined}>Умный подбор</a>
-      <a href="#compare" aria-current={comparison ? "page" : undefined}>Сравнение</a>
+      <a href="#catalog" aria-current={!isWorkspace && !specialPublic && !fromMatch && !comparePlace ? "page" : undefined}>Каталог практики</a>
+      <a href="#match" aria-current={matching || fromMatch ? "page" : undefined}>Умный подбор</a>
+      <a href={compareOrigin ? "#" + compareOrigin : "#compare"} aria-current={compareOrigin ? "page" : undefined}>Сравнение</a>
       {student && <><a href="#applications" aria-current={myApplications ? "page" : undefined}>Мои заявки</a><a href="#reviews" aria-current={studentReviews ? "page" : undefined}>Мои отзывы</a></>}
       {curator && <><a href="#curator/applications" aria-current={curatorQueue ? "page" : undefined}>Очередь заявок</a><a href="#curator/reviews" aria-current={curatorReviews ? "page" : undefined}>Модерация отзывов</a></>}
     </div></nav>}
     <main>{specialPublic ? null : studentReviews ? <section className="hero"><p className="eyebrow">04 / ЛИЧНЫЙ КАБИНЕТ</p><h1>Отзывы о практике</h1><p>Расскажите о выполненных задачах и условиях после подтверждения практики.</p></section> : curatorReviews ? <section className="hero"><p className="eyebrow">05 / КАБИНЕТ КУРАТОРА</p><h1>Модерация отзывов</h1><p>Проверьте анкеты перед публикацией в каталоге.</p></section> : curatorQueue ? <section className="hero"><p className="eyebrow">03 / КАБИНЕТ КУРАТОРА</p><h1>Очередь заявок</h1>
       <p>Рассмотрите мотивацию студента, согласуйте место или объясните, что нужно исправить.</p></section> : myApplications ? <section className="hero"><p className="eyebrow">02 / ЛИЧНЫЙ КАБИНЕТ</p><h1>Мои заявки</h1>
-      <p>Проверяйте решения куратора и дополняйте заявки, которые он вернул на доработку.</p></section> : place ? <a className="back" href="#catalog">← Все места практики</a> : <><section className="hero"><p className="eyebrow">01 / КАТАЛОГ</p><h1>Где пройти практику?</h1>
+      <p>Проверяйте решения куратора и дополняйте заявки, которые он вернул на доработку.</p></section> : place ? <a className="back" href={compareOrigin ? "#" + compareOrigin : fromMatch ? "#match" : "#catalog"}>{compareOrigin ? "← К сравнению" : fromMatch ? "← К подбору" : "← Все места практики"}</a> : <><section className="hero"><p className="eyebrow">01 / КАТАЛОГ</p><h1>Где пройти практику?</h1>
       <p>Посмотрите задачи, требования и условия у учебных организаций.</p><p><a href="#match">Подобрать практику под свои навыки</a> · <a href="#compare">Сравнить места</a></p></section>
       <section className="controls" aria-label="Поиск и фильтры"><label>Поиск по каталогу<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Название, район или навык"/></label>
       <label>Формат практики<select value={format} onChange={e=>setFormat(e.target.value)}>{formats.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></section></>}
-    {content}</main><div className="note">Учебный прототип. Все организации, места и условия в каталоге вымышлены.</div></>;
+    <Activity key={session?.user?.username} mode={matching ? "visible" : "hidden"}>
+      <PlacementMatch/>
+    </Activity>
+    {compareOrigin && <div hidden={!comparison}>
+      <PlacementComparison key={JSON.stringify([session?.user?.username, compareOrigin])} initialId={initialId}/>
+    </div>}
+    {!matching && !comparison && content}</main><div className="note">Учебный прототип. Все организации, места и условия в каталоге вымышлены.</div></>;
 }
 createRoot(document.getElementById("root")).render(<App/>);

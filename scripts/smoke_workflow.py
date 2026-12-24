@@ -33,6 +33,93 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_match_return(page, origin):
+    page.goto(origin + "/#match")
+    values = {"course": "3", "direction": "Прикладная информатика", "skills": "SQL, таблицы",
+              "work_format": "hybrid", "min_stipend_rub": "0"}
+    for field, value in values.items():
+        control = page.locator("#match-" + field)
+        if field in ("course", "work_format"):
+            control.select_option(value)
+        else:
+            control.fill(value)
+    requests = []
+    def record(request):
+        if "/api/placements/match/" in request.url:
+            requests.append(request.url)
+    page.on("request", record)
+    try:
+        page.get_by_role("button", name="Подобрать места").click()
+        cards = page.locator(".match-card")
+        expect(cards).to_have_count(3)
+        titles = cards.locator("h3").all_text_contents()
+        scores = cards.locator(".match-score").all_text_contents()
+        for index, browser_back in ((0, True), (1, False)):
+            cards.nth(index).get_by_role("link").click()
+            expect(page.get_by_role("heading", level=1)).to_have_text(titles[index])
+            if browser_back:
+                page.go_back()
+            else:
+                page.get_by_role("link", name="К подбору").click()
+            for field, value in values.items():
+                expect(page.locator("#match-" + field)).to_have_value(value)
+            expect(cards.locator("h3")).to_have_text(titles)
+            expect(cards.locator(".match-score")).to_have_text(scores)
+        assert len(requests) == 1, "Возврат к подбору не должен повторять запрос"
+    finally:
+        page.remove_listener("request", record)
+
+
+def check_comparison_return(page, origin, login):
+    selects = page.get_by_role("region", name="Выбор мест для сравнения").get_by_role("combobox")
+    table = page.get_by_role("table", name="Сравнение выбранных мест практики")
+    buttons = lambda name: page.get_by_role("button", name=name, exact=True)
+
+    def visit_column(index, use_back):
+        before = selects.evaluate_all("items => items.map(el => el.value)")
+        expect(table.get_by_text("Загрузка…", exact=True)).to_have_count(0)
+        rows = table.inner_text()
+        link = table.get_by_role("link").nth(index)
+        title = link.inner_text()
+        link.click()
+        expect(page.get_by_role("heading", level=1)).to_have_text(title)
+        expect(table).not_to_be_visible()
+        if use_back:
+            page.go_back()
+        else:
+            page.get_by_role("link", name="К сравнению").click()
+        expect(table).to_be_visible()
+        assert selects.evaluate_all("items => items.map(el => el.value)") == before
+        assert table.inner_text() == rows
+
+    page.goto(origin + "/#compare")
+    expect(selects).to_have_count(2)
+    replacement = selects.first.locator("option:not(:checked)").first.get_attribute("value")
+    selects.first.select_option(replacement)
+    visit_column(0, use_back=True)
+    buttons("Добавить третье место").click()
+    expect(selects).to_have_count(3)
+    visit_column(2, use_back=True)
+    visit_column(1, use_back=False)
+    buttons("Убрать третье место").click()
+    visit_column(0, use_back=False)
+    expect(selects).to_have_count(2)
+
+    # Вход со страницы каталога сохраняет также первое место, заданное карточкой.
+    page.goto(origin + "/#place/3")
+    page.get_by_role("link", name="Добавить это место к сравнению").click()
+    expect(selects.first).to_have_value("3")
+    buttons("Добавить третье место").click()
+    visit_column(2, use_back=False)
+    assert page.url.endswith("#compare/3")
+    # Смена пользователя должна начать новое сравнение даже на той же странице.
+    login(page, "demo_student")
+    expect(selects).to_have_count(2)
+    buttons("Добавить третье место").click()
+    buttons("Выйти").click()
+    expect(selects).to_have_count(2)
+
+
 def verify(origin, password):
     def btn(page, name):
         return page.get_by_role("button", name=name, exact=True)
@@ -54,14 +141,20 @@ def verify(origin, password):
             errors = []
             for page in (student, curator, guest):
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
+            check_comparison_return(guest, origin, login)
+            check_match_return(student, origin)
             student.goto(origin + "/#reviews")
             expect(student.get_by_text("Войдите как студент, чтобы увидеть свои отзывы.")).to_be_visible()
             login(student, "demo_student")
             expect(student.get_by_role("heading", name="Мои отзывы")).to_be_visible()
+            student.get_by_role("link", name="Умный подбор").click()
+            expect(student.locator("#match-course")).to_have_value("")
+            expect(student.locator(".match-card")).to_have_count(0)
             curator.goto(origin + "/#curator/applications")
             login(curator, "demo_curator")
             expect(curator.get_by_text("Заявок с таким статусом пока нет")).to_be_visible()
             guest.goto(origin + "/#place/1")
+            expect(guest.get_by_role("link", name="Все места практики")).to_have_attribute("href", "#catalog")
 
             student.get_by_role("link", name="Каталог практики").click()
             student.get_by_role("link", name="Ассистент в агрохимической лаборатории").click()
