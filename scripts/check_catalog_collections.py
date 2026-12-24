@@ -8,8 +8,9 @@ import argparse
 import csv
 import io
 import os
+import re
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -127,16 +128,29 @@ def check_catalog_collections(browser, origin, folder=None):
             go("compare");expect(sel).to_have_count(3)
         print("PASS 04 — каталог, карточка, избранное и сравнение: 320/390/768/1280, мобильная прокрутка внутри таблицы.")
         state={"mode":"null"}
+        paged_list = re.compile(r"/api/placements/\?.*")
         def response(route):
             mode=state["mode"]
             if mode=="null": route.fulfill(status=200,content_type="application/json",body="null")
-            elif mode=="empty": route.fulfill(json=[])
-            elif mode=="collection":
-                # Separate fixture for optional contracts and a list long enough for a second page.
-                extended=[dict(rows[i%3],id=101+i,title="Тестовая строка "+str(i+1),organization=dict(rows[i%3]["organization"],city="Город тестовой фикстуры")) for i in range(8)]
-                route.fulfill(json=extended)
+            elif mode in ("empty", "collection"):
+                # Separate fixture for the paginated response contract.
+                extended=[] if mode=="empty" else [
+                    dict(rows[i%3],id=101+i,title="Тестовая строка "+str(i+1),
+                         organization=dict(rows[i%3]["organization"],city="Город тестовой фикстуры"))
+                    for i in range(8)]
+                query=parse_qs(urlparse(route.request.url).query)
+                size=int(query.get("page_size",["6"])[0])
+                count=len(extended)
+                pages=max(1,(count+size-1)//size)
+                number=min(int(query.get("page",["1"])[0]),pages)
+                start=(number-1)*size
+                route.fulfill(json={"count":count,"page":number,"pages":pages,"page_size":size,
+                                    "next":None,"previous":None,
+                                    "facets":{"direction":[],"district":[],
+                                              "city":["Город тестовой фикстуры"] if count else []},
+                                    "results":extended[start:start+size]})
             else: route.continue_()
-        page.route("**/api/placements/",response)
+        page.route(paged_list,response)
         go("catalog");btn("Сбросить фильтры").click()
         expect(page.get_by_role("alert")).to_contain_text("неполные данные")
         state["mode"]="live";btn("Повторить").click();expect(cards()).to_have_count(3)
@@ -152,7 +166,7 @@ def check_catalog_collections(browser, origin, folder=None):
         page.route("**/api/placements/2/",closed);go("place/2")
         expect(page.get_by_role("heading",name="Заявки на это место не принимаются")).to_be_visible()
         expect(btn("Войти и подать заявку")).to_have_count(0)
-        page.unroute("**/api/placements/",response)
+        page.unroute(paged_list,response)
         bad={"value":True}
         def aggregate(route):
             if bad["value"]:route.fulfill(json={})
@@ -165,7 +179,7 @@ def check_catalog_collections(browser, origin, folder=None):
         bad["value"]=False;again.click();expect(again).to_have_count(0)
         expect(comp.get_by_text("Загрузка…",exact=True)).to_have_count(0)
         expect(comp.get_by_text("Не удалось загрузить",exact=True)).to_have_count(0)
-        print("PASS 05 — отдельные контрактные ответы: 200/null и retry, валидный [], поле city, 6+2 места, закрытая карточка, повтор отдельной статистики.")
+        print("PASS 05 — отдельные контрактные ответы: 200/null и retry, валидная пустая страница, поле city, 6+2 места, закрытая карточка, повтор отдельной статистики.")
         assert not js_errors,js_errors
         print("PASS — исключений JavaScript:",len(js_errors))
     finally:ctx.close()

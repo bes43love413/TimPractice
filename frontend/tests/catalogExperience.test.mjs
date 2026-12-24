@@ -1,6 +1,6 @@
 import test from "node:test";
 import a from "node:assert/strict";
-import {CATALOG_KEY,applicationAvailability,catalogPage,catalogPayload,facetOptions,facetValue,nextFilters,readCatalogFilters,sanitizeFilters,saveCatalogFilters} from "../src/catalogExperience.js";
+import {CATALOG_KEY,applicationAvailability,catalogPage,catalogPayload,facetOptions,facetValue,nextFilters,pagedCatalogUrl,readCatalogFilters,sanitizeFilters,saveCatalogFilters} from "../src/catalogExperience.js";
 
 const rows=Array.from({length:14},(_,i)=>({id:i+1,title:"Место "+(i+1),direction:i%2?"Экология":"Информатика",organization:{id:4,name:"Лаборатория",district:"Северный",...(i===3?{city:"Тверь"}:{})}}));
 const original=sanitizeFilters(null);
@@ -38,4 +38,35 @@ test("тип ответа каталога проверяется, пустой 
 test("признак справочника важнее флага доступности; только явный отказ закрывает обычную карточку",()=>{
   a.equal(applicationAvailability({}),"closed");a.equal(applicationAvailability({can_apply:"true"}),"closed");a.equal(applicationAvailability({accepts_applications:true}),"closed");a.equal(applicationAvailability({can_apply:false,accepts_applications:true}),"closed");a.equal(applicationAvailability({can_apply:true,accepts_applications:false}),"application");a.equal(applicationAvailability({can_apply:false}),"closed");a.equal(applicationAvailability({card_type:"demo",can_apply:true}),"application");a.equal(applicationAvailability({card_type:"vacancy"}),"closed");a.equal(applicationAvailability({accepts_applications:false}),"closed");
   a.equal(applicationAvailability({reference:{kind:"partner"},can_apply:true}),"reference");
+});
+
+
+test("основной каталог передаёт серверу всю комбинацию и номер страницы",()=>{
+  const filters={...original,query:"SQL Таблицы",format:"hybrid",course:"2",payment:"paid",
+    minPay:"0",direction:"Информатика",district:"Северный",city:"Тверь",sort:"payment",page:3};
+  const url = new URL(pagedCatalogUrl(filters),"https://example.test");
+  a.equal(url.pathname,"/api/placements/");
+  a.deepEqual(Object.fromEntries(url.searchParams),{
+    work_format:"hybrid",course:"2",payment:"paid",q:"SQL Таблицы",direction:"Информатика",
+    district:"Северный",city:"Тверь",sort:"payment",min_stipend_rub:"0",page:"3",page_size:"6"
+  });
+  a.equal(nextFilters({...original,page:5},v=>({...v,minPay:"0"})).page,1);
+  a.equal(sanitizeFilters({minPay:"0"}).minPay,"0");
+  a.equal(sanitizeFilters({minPay:"-1",page:9e15}).minPay,"");
+  a.equal(sanitizeFilters({page:9e15}).page,1);
+});
+test("серверная страница не фильтруется и не сортируется повторно на клиенте",()=>{
+  const payload = {count:14,page:3,page_size:6,pages:3,
+    results:[rows[13],rows[12]],facets:{direction:["Информатика","Экология"],district:["Северный"],city:["Тверь"]}};
+  const url=pagedCatalogUrl({...original,page:3,query:"условие отсутствует"});
+  a.equal(catalogPayload(url,payload),payload);
+  const result = catalogPage(payload,{...original,sort:"title",query:"условие отсутствует"});
+  a.deepEqual(result.items.map(row=>row.id),[14,13]);
+  a.deepEqual([result.total,result.page,result.pages,result.start,result.end],[14,3,3,13,14]);
+  a.deepEqual(facetOptions(payload,"direction"),["Информатика","Экология"]);
+  a.deepEqual(facetOptions(payload,"city","Иной город"),["Иной город","Тверь"]);
+  a.throws(()=>catalogPayload(url,rows),/неполные данные/);
+  a.throws(()=>catalogPayload(url,{...payload,facets:{direction:[],district:[]}}),/неполные данные/);
+  const empty={...payload,count:0,page:1,pages:1,results:[]};
+  a.equal(catalogPage(catalogPayload(url,empty),original).total,0);
 });

@@ -1,5 +1,5 @@
 export const favoriteKey = "timpractice.favorites.v1";
-export const emptyFilters = {query:"", format:"", course:"", payment:"", sort:"catalog", direction:"", district:"", city:"", page:1};
+export const emptyFilters = {query:"", format:"", course:"", payment:"", minPay:"", sort:"catalog", direction:"", district:"", city:"", page:1};
 const collator = new Intl.Collator("ru", {sensitivity:"base", numeric:true});
 const rubles = new Intl.NumberFormat("ru-RU");
 const stars = new Intl.NumberFormat("ru-RU", {maximumFractionDigits:1});

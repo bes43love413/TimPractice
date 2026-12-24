@@ -66,6 +66,7 @@ function activeChips(filters) {
     ["query", filters.query.trim() && "Поиск: "+filters.query.trim()],
     ["format", filters.format && labelFor(formats,filters.format)], ["course",filters.course && "Курс: "+filters.course],
     ["payment",filters.payment && "Оплата: "+labelFor(payments,filters.payment)],
+    ["minPay",filters.minPay!=="" && "Оплата от: "+filters.minPay+" ₽"],
     ...Object.entries(facetLabels).map(([key,label])=>[key,filters[key] && label+": "+filters[key]]),
   ].filter(([,label])=>Boolean(label));
 }
@@ -77,6 +78,11 @@ export function CatalogFilters({filters, setFilters}) {
     <SelectField label="Формат практики" value={filters.format} options={formats} onChange={field("format")}/>
     <SelectField label="Мой курс" value={filters.course} options={courses} onChange={field("course")}/>
     <SelectField label="Оплата" value={filters.payment} options={payments} onChange={field("payment")}/>
+    <label className="cat-field"><span>Оплата от, ₽</span><input type="text" inputMode="numeric" maxLength={10}
+      value={filters.minPay} placeholder="Любая" onChange={event=>{
+        const value=event.target.value;
+        if (/^\d{0,10}$/.test(value) && Number(value)<=2147483647) field("minPay")(value);
+      }}/></label>
     <button className="cat-reset" type="button" onClick={()=>setFilters({...emptyFilters})}><Icon name="reset" size={16}/>Сбросить фильтры</button>
     {chips.length>0 && <div className="cat-chips" aria-label="Активные фильтры"><span>Вы выбрали:</span>{chips.map(([key,label])=>
       <button key={key} type="button" aria-label={"Убрать фильтр: "+label} onClick={()=>field(key)("")}>{label}<b aria-hidden="true">×</b></button>)}</div>}
@@ -110,11 +116,12 @@ export function CatalogResults({data, filters, setFilters, favorites}) {
   // Keep the basket across filter changes: hidden items are not deleted selections.
   const [picked,setPicked] = useState(()=>getIds("catalog-pick").slice(0,3));
   useEffect(()=>{
-    // Only the unfiltered server response can prove that a saved public ID is stale.
-    if(filters.format || filters.course || filters.payment) return;
+    // A paginated response never proves that an ID on another page is stale.
+    // The comparison screen still validates the selected IDs against its full list.
+    if(!Array.isArray(data) || filters.format || filters.course || filters.payment || filters.minPay) return;
     const valid=catalogSelection(picked,data);
     if(valid.length!==picked.length){putIds("catalog-pick",valid);setPicked(valid);}
-  },[data,filters.format,filters.course,filters.payment,picked]);
+  },[data,filters.format,filters.course,filters.payment,filters.minPay,picked]);
   function choose(id) {
     const next=toggleId(picked,id).slice(0,3);putIds("catalog-pick",next);setPicked(next);
   }
@@ -125,7 +132,7 @@ export function CatalogResults({data, filters, setFilters, favorites}) {
     <SelectField key={key} label={label} value={filters[key]} options={[["","Все варианты"],...values.map(v=>[v,v])]} onChange={v=>setField(key,v)}/>)}</div>}
     <div className="cat-result-bar"><p role="status" aria-atomic="true">Найдено мест: {result.total}{result.pages>1 && <small> · Показаны {result.start}–{result.end}</small>}</p>
     <SelectField label="Порядок" value={filters.sort} options={order} onChange={sort=>setField("sort",sort)}/></div>
-    {result.total ? <div className="cat-grid">{result.items.map(place=><PlacementCard key={place.id} place={place} favorites={favorites} comparison={{
+    {result.items.length ? <div className="cat-grid">{result.items.map(place=><PlacementCard key={place.id} place={place} favorites={favorites} comparison={{
       checked:picked.includes(place.id),disabled:picked.length>=3&&!picked.includes(place.id),onChange:()=>choose(place.id),
     }}/>)}</div> :
       <section className="cat-empty"><Icon name="search" size={25}/><h2>Подходящих мест пока нет</h2><p>Попробуйте убрать одно из условий или сократить запрос. Кнопка сброса вернёт все места.</p></section>}
