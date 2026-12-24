@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path
-from catalog import review_views, session_views
+from catalog import registration_views, review_views, session_views
 from catalog.application_views import StudentApplications
 from catalog.workflow_views import CuratorApplications, CuratorDecision, ResubmitApplication
 from catalog.matching import PlacementMatches
@@ -11,6 +11,7 @@ urlpatterns = [
     path("api/auth/csrf/", session_views.csrf_cookie, name="auth-csrf"),
     path("api/auth/session/", session_views.current_session, name="auth-session"),
     path("api/auth/login/", session_views.session_login, name="auth-login"),
+    path("api/auth/register/", registration_views.register_student, name="auth-register"),
     path("api/auth/logout/", session_views.session_logout, name="auth-logout"),
     path("api/applications/", StudentApplications.as_view(), name="student-applications"),
     path("api/applications/<int:pk>/resubmit/", ResubmitApplication.as_view(), name="application-resubmit"),

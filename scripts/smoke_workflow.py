@@ -363,7 +363,7 @@ def verify_partner_catalog(origin):
             browser.close()
 
 
-def run(scenario=verify):
+def run(scenario=verify, extra_scenario=None):
     frontend = ROOT / "frontend"
     vite = frontend / "node_modules/vite/bin/vite.js"
     node = shutil.which("node")
@@ -423,6 +423,10 @@ def run(scenario=verify):
                 manage("load_partner_catalog")
                 manage("load_partner_catalog")
                 verify_partner_catalog(origin)
+            if extra_scenario is not None:
+                manage("load_partner_catalog")
+                manage("seed_demo", "--with-history")
+                extra_scenario(origin, password)
         finally:
             for proc in reversed(procs):
                 if proc.poll() is None:
