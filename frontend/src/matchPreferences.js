@@ -1,3 +1,5 @@
+import {officialDirections} from "./officialDirections.js";
+
 export const formatNames = {onsite: 'На площадке', hybrid: 'Гибридный', remote: 'Удалённый'};
 
 export const emptyPreferences = {
@@ -37,11 +39,11 @@ export function toggleSkill(value, name) {
   return [...selected, name].join(', ');
 }
 
-// Suggestions come from published conditions, not an invented dictionary.
+// Directions are the university's official list; skill hints come from eligible catalogue conditions.
 export function catalogChoices(places, course) {
   const eligible = places.filter(place => !course || (place.min_course != null && place.min_course <= Number(course)));
   return {
-    directions: uniqueNames(eligible.map(place => place.direction)).sort(byName.compare),
+    directions: officialDirections,
     skills: uniqueNames(eligible.flatMap(place => String(place.skills ?? '').split(','))).sort(byName.compare),
   };
 }

@@ -6,6 +6,8 @@ from django.db import connections
 from django.db.models import F, Q
 from django.db.models.functions import Collate, Lower
 
+from .direction_matching import catalogue_direction_terms
+
 
 MAX_TERMS = 32
 TEXT_FIELDS = (
@@ -56,10 +58,15 @@ def apply_terms(queryset, terms):
 def apply_facets(queryset, options):
     for key, field in (("direction", "direction"), ("district", "organization__district"),
                        ("city", "organization__city")):
-        if key in options:
-            queryset = queryset.filter(**{
-                field + "__iregex": r"^\s*" + literal_pattern(options[key]) + r"\s*$",
-            })
+        if key not in options:
+            continue
+        if key == "direction":
+            terms = catalogue_direction_terms(options[key])
+            patterns = [r"\s+".join(literal_pattern(part) for part in term.split()) for term in terms]
+            pattern = r"^\s*(?:" + "|".join(patterns) + r")\s*$"
+        else:
+            pattern = r"^\s*" + literal_pattern(options[key]) + r"\s*$"
+        queryset = queryset.filter(**{field + "__iregex": pattern})
     return queryset
 
 

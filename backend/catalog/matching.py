@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Placement
+from .direction_matching import related_direction
 from .preferences import canonical, normalize_labels
 from .serializers import PlacementSerializer
 
@@ -122,8 +123,12 @@ def assess(key, pref, place):
     else:
         if not canonical(place.direction):
             return 'unknown', 0, 'Направление места не указано.'
-        ok = canonical(pref) == canonical(place.direction)
+        exact = canonical(pref) == canonical(place.direction)
+        related = not exact and related_direction(pref, place.direction)
+        ok = exact or related
         detail = f'У места: {place.direction}. В анкете: {pref}.'
+        if related:
+            detail += ' Тема места соответствует направлению подготовки по профилям РГАУ-МСХА; это не подтверждение открытого приёма.'
     return ('matched' if ok else 'unmatched'), int(ok), detail
 
 

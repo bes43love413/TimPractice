@@ -62,6 +62,31 @@ class ServerCatalogTests(TestCase):
         self.assertEqual(self.get(city="Дмитровский округ"), [])
         self.assertEqual(self.get(city=""), self.get())
 
+    def test_official_direction_filter_and_legacy_exact_topics(self):
+        protected = self.place(title="Protection",direction="Защита растений",min_course=2,stipend_rub=5000)
+        selection = self.place(title="Seed",direction="Селекция и семеноводство",min_course=3)
+        vegetable = self.place(title="Vegetable",direction="Овощеводство",min_course=2)
+        ambiguous = self.place(title="Digital",direction="Цифровые технологии в АПК")
+        self.place(title="Unrelated",direction="Защита растений и животных")
+        self.place(title="Hidden",direction="Защита растений",is_published=False)
+        agronomy = self.get(direction="аГрОнОмИя")
+        self.assertEqual([p["id"] for p in agronomy],[1,3,protected.pk,selection.pk])
+        self.assertEqual([p["id"] for p in self.get(direction="Защита растений")],[protected.pk])
+        self.assertEqual([p["id"] for p in self.get(direction="Садоводство")],[vegetable.pk])
+        self.assertEqual([p["id"] for p in self.get(direction="Цифровые технологии в АПК")],[ambiguous.pk])
+        self.assertEqual([p["id"] for p in self.get(direction="Прикладная информатика")],[2])
+        self.assertEqual(self.get(direction="Гидрометеорология"),[])
+        self.assertEqual(self.get(direction="Агрономия",work_format="remote"),[])
+        combined = self.get(direction="Агрономия",course=2,work_format="hybrid",pay_status="paid",
+                            min_stipend_rub=5000,page=1,page_size=1)
+        self.assertEqual(combined["count"],1)
+        self.assertEqual([p["id"] for p in combined["results"]],[protected.pk])
+        self.assertEqual(combined["results"][0]["direction"],"Защита растений")
+        self.assertIn("Защита растений",combined["facets"]["direction"])
+        page = self.get(direction="Агрономия",page=2,page_size=2)
+        self.assertEqual((page["count"],page["pages"],[p["id"] for p in page["results"]]),
+                         (4,2,[protected.pk,selection.pk]))
+
     def test_payment_minimum_distinguishes_null_from_zero_and_alias(self):
         self.assertEqual([p["id"] for p in self.get(min_stipend_rub=0)], [2, 3])
         self.assertEqual([p["id"] for p in self.get(min_stipend_rub=1)], [2])

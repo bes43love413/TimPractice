@@ -22,16 +22,25 @@ test('typed and catalogue skills round-trip without duplicate or empty tokens', 
   assert.throws(() => buildMatchQuery(prefs({skills: ' , , '})));
 });
 
-test('suggest only real, eligible catalogue requirements', () => {
+test('official university directions are independent of course and skills reflect eligible catalogue requirements', async () => {
+  const {officialDirections} = await import('../src/officialDirections.js');
   const rows = [
     {min_course: 2, direction: 'Агрохимия', skills: 'SQL, Методика'},
     {min_course: 3, direction: 'Экономика', skills: 'Excel, SQL'},
     {min_course: null, direction: 'Неизвестный курс', skills: 'ГИС'},
     {min_course: 2, direction: 'агрохимия', skills: 'методика'},
   ];
-  assert.deepEqual(catalogChoices(rows, '2'), {skills: ['Методика', 'SQL'], directions: ['Агрохимия']});
-  assert.equal(catalogChoices(rows, '').directions.length, 3);
-  assert.deepEqual(catalogChoices(rows, '1'), {skills: [], directions: []});
+  assert.deepEqual(catalogChoices(rows, '2'), {skills: ['Методика', 'SQL'], directions: officialDirections});
+  assert.deepEqual(catalogChoices(rows, '1'), {skills: [], directions: officialDirections});
+  assert.deepEqual(catalogChoices([], ''), {skills: [], directions: officialDirections});
+  assert.equal(officialDirections.length, 33);
+  assert.equal(new Set(officialDirections.map(item=>item.code)).size, 33);
+  assert.equal(new Set(officialDirections.map(item=>item.name)).size, 33);
+  assert.ok(officialDirections.every(item=>/^\d{2}\.(03|05)\.\d{2}$/.test(item.code) && item.name.length<=120));
+  assert.deepEqual(officialDirections.find(item=>item.code==='09.03.03'),{code:'09.03.03',name:'Прикладная информатика'});
+  assert.equal(officialDirections.find(item=>item.code==='44.03.04').name,'Профессиональное обучение (по отраслям)');
+  assert.ok(!officialDirections.some(item=>['Защита растений','Овощеводство','Цифровые технологии в АПК','Управление качеством'].includes(item.name)));
+  assert.equal(buildMatchQuery(prefs({direction:officialDirections.find(item=>item.code==='09.03.03').name})).get('direction'),'Прикладная информатика');
 });
 
 test('invalid course, malformed amounts, and overlength skills stay out of API requests', () => {

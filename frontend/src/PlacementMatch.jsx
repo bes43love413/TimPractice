@@ -282,7 +282,7 @@ export default function PlacementMatch({studentUsername=null,guestMode=true}) {
           <div><label htmlFor="match-course">Курс <span>· обязательно</span></label>
             <select {...field('course')} required><option value="">Выберите курс</option>{[1,2,3,4,5,6].map(n => <option key={n} value={n}>{n}-й курс</option>)}</select></div>
           <div><label htmlFor="match-direction">Направление подготовки</label><input {...field('direction')} list="match-directions" maxLength={120} placeholder="Введите или выберите"/>
-            <datalist id="match-directions">{directions.map(name => <option key={name} value={name}/>)}</datalist></div>
+            <datalist id="match-directions">{directions.map(({code,name}) => <option key={code} value={name} label={code+" "+name}/>)}</datalist></div>
           <div><label htmlFor="match-work_format">Предпочтительный формат</label><select {...field('work_format')}><option value="">Любой формат</option>
             {Object.entries(formatNames).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></div>
           <div><label htmlFor="match-min_stipend_rub">Оплата от, ₽ в месяц</label>

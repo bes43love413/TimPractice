@@ -70,3 +70,24 @@ test("серверная страница не фильтруется и не с
   const empty={...payload,count:0,page:1,pages:1,results:[]};
   a.equal(catalogPage(catalogPayload(url,empty),original).total,0);
 });
+
+test("каталог использует официальные направления, бережно переносит старые фильтры и сохраняет пустую выдачу", async ()=>{
+  const {officialDirectionOptions,officialDirections}=await import("../src/officialDirections.js");
+  const opts=officialDirectionOptions();
+  a.equal(opts.length,33);
+  a.deepEqual(opts.find(([v])=>v==="Агрономия"),["Агрономия","35.03.04 Агрономия"]);
+  a.equal(officialDirectionOptions("Агрономия").length,33);
+  a.equal(officialDirectionOptions("Цифровые технологии в АПК").length,34);
+  a.deepEqual(officialDirectionOptions("Цифровые технологии в АПК").at(-1),["Цифровые технологии в АПК","Тема каталога: Цифровые технологии в АПК"]);
+  a.equal(sanitizeFilters({direction:"защита растений"}).direction,"Агрономия");
+  a.equal(sanitizeFilters({direction:"Овощеводство"}).direction,"Садоводство");
+  a.equal(sanitizeFilters({direction:"Цифровые технологии в АПК"}).direction,"Цифровые технологии в АПК");
+  const filtered=pagedCatalogUrl(sanitizeFilters({direction:"Защита растений"}));
+  a.equal(new URLSearchParams(filtered.split("?")[1]).get("direction"),"Агрономия");
+  const sample=[{...rows[0],direction:"Защита растений"},{...rows[1],direction:"Селекция и семеноводство"},
+    {...rows[2],direction:"Овощеводство"},{...rows[3],direction:"Агрономия"},{...rows[4],direction:"Цифровые технологии в АПК"}];
+  a.deepEqual(catalogPage(sample,{...original,direction:"Агрономия"}).items.map(p=>p.id),[1,2,4]);
+  a.deepEqual(catalogPage(sample,{...original,direction:"Садоводство"}).items.map(p=>p.id),[3]);
+  a.equal(catalogPage(sample,{...original,direction:"Гидрометеорология"}).total,0);
+  a.equal(officialDirections.length,33);
+});
