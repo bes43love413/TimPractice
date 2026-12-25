@@ -27,7 +27,7 @@
 
 ## Локальный запуск
 
-Требуется Python 3.11+ (проверено на 3.11 и 3.12), Node.js 22.12+ (рекомендуется 24) и npm. Команды выполнять от корня проекта.
+Требуется Python 3.11 или 3.12 (рекомендуется 3.12), Node.js 22.12+ (рекомендуется 24) и npm. Команды выполняйте от корня проекта.
 
 ### 0. Получите актуальную версию
 
@@ -52,23 +52,56 @@ git pull --ff-only origin main
 
 ### 1. Терминал 1 · backend
 
-```sh
+Убедитесь, что используете Python 3.11 или 3.12 и Node.js не ниже 22.12; CI использует Python 3.12 и Node.js 24.
+
+**Windows PowerShell** из корня проекта:
+
+```powershell
+python --version
+node --version
+npm.cmd --version
 python -m venv .venv
-source .venv/bin/activate
-# Windows PowerShell: .\.venv\Scripts\Activate.ps1
-python -m pip install -r backend/requirements.txt
-python backend/init_local.py
-python backend/manage.py migrate
-python backend/manage.py seed_demo --with-history
-python backend/manage.py load_partner_catalog
-python backend/manage.py runserver 127.0.0.1:8000
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe backend/init_local.py
+.\.venv\Scripts\python.exe backend/manage.py migrate
+.\.venv\Scripts\python.exe backend/manage.py seed_demo --with-history
+.\.venv\Scripts\python.exe backend/manage.py load_partner_catalog
+.\.venv\Scripts\python.exe backend/manage.py runserver 127.0.0.1:8000
 ```
 
-Если обновляете существующую учебную базу, перед migrate сделайте резервную копию backend/db.sqlite3 при остановленном сервере. Обе команды наполнения идемпотентны; они сохраняют существующие данные, заявки и пароли.
+Если команда `python` не находится, но установлен Python Launcher, для создания среды используйте `py -3.12 -m venv .venv`. Если недоступны и Python Launcher, и Python, установите [Python](https://www.python.org/downloads/), а если не находится npm — [Node.js](https://nodejs.org/), затем откройте новый PowerShell. Команды с полным путём к Python не требуют активации среды или изменения политики выполнения PowerShell.
+
+**Linux / macOS** из корня проекта:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.txt
+.venv/bin/python -m pip check
+.venv/bin/python backend/init_local.py
+.venv/bin/python backend/manage.py migrate
+.venv/bin/python backend/manage.py seed_demo --with-history
+.venv/bin/python backend/manage.py load_partner_catalog
+.venv/bin/python backend/manage.py runserver 127.0.0.1:8000
+```
+
+Если обновляете существующую учебную базу, перед `migrate` остановите сервер и сделайте резервную копию `backend/db.sqlite3` в отдельную папку. Не удаляйте базу и не переустанавливайте её: команды наполнения рассчитаны на повторный запуск и сохраняют существующие данные, заявки и пароли.
+
+`backend/init_local.py` создаёт `backend/.env` со случайным SECRET_KEY и DEBUG=true только при отсутствии файла. [Пример переменных](backend/.env.example) не содержит ключей или паролей; при ручном создании .env сгенерируйте собственный ключ, а существующий .env не перезаписывайте. Файл .env и локальная база игнорируются Git.
 
 ### 2. Терминал 2 · frontend
 
-В новом терминале, **из той же актуальной папки проекта**:
+В новом терминале, **из той же актуальной папки проекта**, сначала установите зависимости строго по lock-файлу, затем запустите Vite.
+
+Windows PowerShell:
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Linux / macOS:
 
 ```sh
 cd frontend
@@ -114,15 +147,45 @@ python backend/manage.py seed_demo --with-history
 
 ## Тестирование
 
-**Последняя локальная проверка: 106/106 Django, 72/72 Node, 15/15 дополнительных браузерных сценариев.** Полный сценарий заявки и отзыва, регистрация и сборка также прошли.
+При открытии или обновлении Pull Request запускается [GitHub Actions](.github/workflows/ci.yml):
+- Django (Python 3.12) — установка зависимостей, проверка совместимости пакетов, `check`, проверка миграций, полный набор серверных тестов;
+- React (Node.js 24) — установка по lock-файлу, тесты Node и сборка через Vite.
+
+Два задания выполняются независимо. Результаты видны во вкладках Checks и Actions. Используются только временная локальная конфигурация CI и SQLite; GitHub secrets или доступ к рабочей базе не требуются.
+
+Те же проверки локально из корня проекта после установки зависимостей (для Windows PowerShell):
+
+```powershell
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe backend/init_local.py
+.\.venv\Scripts\python.exe backend/manage.py check
+.\.venv\Scripts\python.exe backend/manage.py makemigrations --check --dry-run
+.\.venv\Scripts\python.exe backend/check_migrations.py
+.\.venv\Scripts\python.exe backend/manage.py test backend
+cd frontend
+npm.cmd ci
+npm.cmd test
+npm.cmd run build
+cd ..
+```
+
+Linux / macOS:
 
 ```sh
-python backend/manage.py test catalog
-python backend/manage.py makemigrations --check --dry-run
+.venv/bin/python -m pip check
+.venv/bin/python backend/init_local.py
+.venv/bin/python backend/manage.py check
+.venv/bin/python backend/manage.py makemigrations --check --dry-run
+.venv/bin/python backend/check_migrations.py
+.venv/bin/python backend/manage.py test backend
 cd frontend
-node --test tests/*.test.mjs
+npm ci
+npm test
 npm run build
+cd ..
 ```
+
+`check_migrations.py` применяет все миграции на чистой временной базе и отдельно проверяет обновление базы, заполненной тестовыми записями по схеме до миграции 0008. Он сравнивает исходные поля пользователей, организаций, мест практики, справочных карточек, заявок и отзывов после обновления и проверяет целостность внешних ключей SQLite. В обоих сценариях применяются все актуальные конечные миграции независимо от их номера. Рабочий `backend/db.sqlite3` не используется, временные файлы удаляются.
 
 Для браузерных сценариев из корня проекта установите Playwright в Python-окружение:
 
