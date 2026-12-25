@@ -31,6 +31,8 @@ def record_application_event(application, *, previous_status, actor, comment="",
         previous_return_reason=previous_return_reason,
         **({"occurred_at": application.created_at} if not previous_status else {}),
     )
+    from .notification_service import notify_application_event
+    notify_application_event(event)
     return event
 
 

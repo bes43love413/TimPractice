@@ -359,3 +359,31 @@ class FavoritePlacement(models.Model):
             models.UniqueConstraint(fields=["student", "placement"], name="unique_favorite_student_placement"),
         ]
         ordering = ["created_at", "pk"]
+
+
+class Notification(models.Model):
+    class Kind(models.TextChoices):
+        STATUS_CHANGED = "status_changed", "Изменение статуса заявки"
+        APPLICATION_SUBMITTED = "application_submitted", "Новая заявка"
+        APPLICATION_RESUBMITTED = "application_resubmitted", "Повторная заявка"
+
+    event = models.ForeignKey(ApplicationStatusEvent, on_delete=models.CASCADE, related_name="notifications")
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                  related_name="practice_notifications")
+    kind = models.CharField(max_length=32, choices=Kind.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["event", "recipient"], name="unique_notification_event_recipient"),
+            models.CheckConstraint(
+                condition=models.Q(kind__in=["status_changed", "application_submitted", "application_resubmitted"]),
+                name="notification_valid_kind",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["recipient", "read_at"], name="notice_recipient_read_idx"),
+            models.Index(fields=["recipient", "-created_at", "-id"], name="notice_recipient_time_idx"),
+        ]

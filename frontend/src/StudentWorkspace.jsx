@@ -42,15 +42,13 @@ export function ApplicationHistory({events,complete}) {
   </details>;
 }
 
-/** Profile/notification transport is intentionally absent until the backend contract is agreed. */
 export function StudentAccount({username, capabilities}) {
   return <details className="student-home-account">
     <summary>Учётная запись и возможности кабинета</summary>
     <dl><div><dt>Логин</dt><dd>{username || "Не указан"}</dd></div>
       <div><dt>Профиль</dt><dd>{typeof capabilities?.profile?.display_name === "string" && capabilities.profile.display_name.trim() ? capabilities.profile.display_name : "Редактирование пока недоступно"}</dd></div>
       <div><dt>Избранное</dt><dd>{capabilities?.favoritesSynced === true ? "Подключено к учётной записи" : "Сохраняется в браузере; синхронизации с аккаунтом нет"}</dd></div>
-      <div><dt>Уведомления</dt><dd>{Number.isSafeInteger(capabilities?.notifications?.unread_count) && capabilities.notifications.unread_count >= 0
-        ? `Непрочитанных: ${capabilities.notifications.unread_count}` : "Серверные уведомления пока не подключены. Проверяйте статусы заявок."}</dd></div>
+      <div><dt>Уведомления</dt><dd><a href="#notifications">Открыть входящие</a></dd></div>
     </dl>
   </details>;
 }
