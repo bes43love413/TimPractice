@@ -29,11 +29,11 @@ export function paymentInsight(amount, answered) {
   };
 }
 
-export function questionInsight(metric) {
+export function questionInsight(metric, reviewCount=Infinity) {
   const {yes, answered, percent} = metric || {};
   if (answered === 0 && yes === 0 && percent === null) return {value: 'Нет данных', note: 'Пока нет ответов', percent: null};
-  if (!Number.isInteger(answered) || answered <= 0 || !Number.isInteger(yes) || yes < 0 || yes > answered ||
-      !Number.isFinite(percent) || percent < 0 || percent > 100) {
+  if (!Number.isSafeInteger(answered) || answered <= 0 || answered > reviewCount || !Number.isSafeInteger(yes) || yes < 0 || yes > answered ||
+      !Number.isFinite(percent) || percent !== Math.round(1000 * yes / answered) / 10) {
     return {value: 'Нет данных', note: 'Ответы недоступны', percent: null};
   }
   return {value: numberRu(percent) + ' %', note: 'Ответили «да»: ' + numberRu(yes) + ' из ' + numberRu(answered), percent};

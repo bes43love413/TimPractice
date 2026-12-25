@@ -122,6 +122,8 @@
 | `POST /api/reviews/{id}/resubmit/` | Владелец передаёт исправленную возвращённую анкету под тем же номером |
 | `GET /api/curator/reviews/` | Куратор получает очередь; необязательный фильтр status |
 | `POST /api/curator/reviews/{id}/return/`, `POST /api/curator/reviews/{id}/publish/` | Куратор возвращает анкету с причиной или публикует; оба решения возможны только из pending |
+| `POST /api/curator/reviews/{id}/recall/` | Куратор снимает опубликованный отзыв с публикации и возвращает его на доработку; обязательна причина |
+| `GET /api/curator/analytics/`, `GET /api/curator/analytics/export/` | Только куратор; агрегированная сводка JSON или CSV без персональных данных. [Контракт аналитики](curator-analytics.md). |
 | `GET /api/placements/{id}/reviews/`, `GET /api/placements/{id}/stats/` | Гость или пользователь читает опубликованный опыт отдельного места |
 | `GET /api/organizations/{id}/reviews/`, `GET /api/organizations/{id}/stats/` | Гость или пользователь читает опубликованный опыт по всем местам выбранного предприятия |
 
