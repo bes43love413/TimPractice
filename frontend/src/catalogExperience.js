@@ -1,4 +1,5 @@
 import {canApply, emptyFilters, listUrl, searchAndSort} from "./catalogState.js";
+import {matchesCatalogueDirection, normalizeDirectionSelection} from "./officialDirections.js";
 
 export const CATALOG_KEY = "timpractice.catalogFilters.v2";
 export const PAGE_SIZE = 6;
@@ -23,7 +24,7 @@ export function sanitizeFilters(value) {
   const pick = (k, options) => options.includes(v[k]) ? v[k] : emptyFilters[k];
   return {query:input(v.query,250), format:pick("format",["onsite","hybrid","remote"]),
     course:pick("course",["1","2","3","4","5","6"]), payment:pick("payment",["paid","unpaid","unknown"]),
-    sort:pick("sort",["catalog","rating","payment","title"]), minPay:amount(v.minPay), direction:input(v.direction,120),
+    sort:pick("sort",["catalog","rating","payment","title"]), minPay:amount(v.minPay), direction:normalizeDirectionSelection(input(v.direction,120)),
     district:input(v.district,100), city:input(v.city,120), page:Number.isSafeInteger(v.page)&&v.page>0&&v.page<=2147483647?v.page:1};
 }
 export function readCatalogFilters(storage) {
@@ -55,7 +56,8 @@ export function catalogPage(places, filters, size=PAGE_SIZE) {
     return {items:results,total:count,page,pages,start:results.length?offset+1:0,end:offset+results.length};
   }
   const matches = searchAndSort(places,filters.query,filters.sort).filter(place =>
-    ["city","district","direction"].every(key=>!filters[key] || filters[key]===facetValue(place,key)));
+    ["city","district"].every(key=>!filters[key] || filters[key]===facetValue(place,key)) &&
+    (!filters.direction || matchesCatalogueDirection(filters.direction,facetValue(place,"direction"))));
   const total=matches.length, pages=Math.max(1,Math.ceil(total/size));
   const page=Math.min(pages, Math.max(1, Number.isSafeInteger(filters.page)?filters.page:1));
   const start=(page-1)*size;

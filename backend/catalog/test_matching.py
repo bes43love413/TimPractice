@@ -66,6 +66,28 @@ class MatchingTests(TestCase):
         self.assertTrue(all(c['status'] == 'unmatched' for r in out['results'] for c in r['criteria']))
         self.assertEqual(out, self.matches(direction='Агрон', skills='SQLAlchemy,несуществующий навык'))
 
+    def test_official_direction_matches_only_verified_narrow_topics(self):
+        for topic, programme in (
+            ("Защита растений", "Агрономия"),
+            ("Селекция и семеноводство", "Агрономия"),
+            ("Овощеводство", "Садоводство"),
+        ):
+            with self.subTest(topic=topic):
+                Placement.objects.filter(pk=1).update(direction=topic)
+                row = next(r for r in self.matches(direction=programme)["results"] if r["placement"]["id"] == 1)
+                self.assertEqual(row["score_percent"], 100)
+                self.assertEqual(row["criteria"][0]["status"], "matched")
+                self.assertIn("не подтверждение открытого приёма", row["criteria"][0]["explanation"])
+                self.assertEqual(row["placement"]["direction"], topic)
+                legacy = next(r for r in self.matches(direction=topic)["results"] if r["placement"]["id"] == 1)
+                self.assertEqual(legacy["score_percent"], 100)
+        for ambiguous in ("Цифровые технологии в АПК", "Управление качеством", "Защита растений и животных"):
+            Placement.objects.filter(pk=1).update(direction=ambiguous)
+            for programme in ("Прикладная информатика", "Агрономия", "Садоводство"):
+                row = next(r for r in self.matches(direction=programme)["results"] if r["placement"]["id"] == 1)
+                self.assertEqual(row["criteria"][0]["status"], "unmatched")
+                self.assertEqual(row["score_percent"], 0)
+
     def test_rejects_malformed_input_and_duplicate_values(self):
         for query, field in [('', 'course'), ('course=0', 'course'), ('course=7', 'course'),
                 ('course=2.0', 'course'), ('course=2&course=2', 'course'), ('course=2&direction=', 'direction'),

@@ -3,6 +3,7 @@ import {admissionLabel, cardTypeLabel, compareHash, courseLabel, emptyFilters, m
 
 import {catalogSelection, getIds, markVisited, putIds, readEntry, writeEntry} from "./selectionTools.js";
 import {applicationAvailability, catalogPage, facetOptions, facetValue} from "./catalogExperience.js";
+import {officialDirectionOptions} from "./officialDirections.js";
 
 const formats = [["","Все форматы"],["onsite","На площадке"],["hybrid","Гибридный"],["remote","Удалённый"]];
 const payments = [["","Любая оплата"],["paid","С оплатой"],["unpaid","Без оплаты"],["unknown","Не указана"]];
@@ -126,10 +127,11 @@ export function CatalogResults({data, filters, setFilters, favorites}) {
     const next=toggleId(picked,id).slice(0,3);putIds("catalog-pick",next);setPicked(next);
   }
   const compareLink=compareHash(picked);
-  const fields = Object.entries(facetLabels).map(([key,label])=>({key,label,values:facetOptions(data,key,filters[key])})).filter(f=>f.values.length>0);
+  const fields = Object.entries(facetLabels).map(([key,label])=>({key,label,options:key==="direction" ?
+    officialDirectionOptions(filters[key]) : facetOptions(data,key,filters[key]).map(value=>[value,value])})).filter(f=>f.options.length>0);
   const setField = (key,value) => setFilters(prev=>({...prev,[key]:value}));
-  return <>{fields.length>0 && <div className="cat-extra" role="group" aria-label="Расположение и направление">{fields.map(({key,label,values})=>
-    <SelectField key={key} label={label} value={filters[key]} options={[["","Все варианты"],...values.map(v=>[v,v])]} onChange={v=>setField(key,v)}/>)}</div>}
+  return <>{fields.length>0 && <div className="cat-extra" role="group" aria-label="Расположение и направление">{fields.map(({key,label,options})=>
+    <SelectField key={key} label={label} value={filters[key]} options={[["","Все варианты"],...options]} onChange={v=>setField(key,v)}/>)}</div>}
     <div className="cat-result-bar"><p role="status" aria-atomic="true">Найдено мест: {result.total}{result.pages>1 && <small> · Показаны {result.start}–{result.end}</small>}</p>
     <SelectField label="Порядок" value={filters.sort} options={order} onChange={sort=>setField("sort",sort)}/></div>
     {result.items.length ? <div className="cat-grid">{result.items.map(place=><PlacementCard key={place.id} place={place} favorites={favorites} comparison={{
