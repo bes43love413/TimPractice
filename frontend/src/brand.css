@@ -1,0 +1,28 @@
+/* The full-color wordmark stays legible against the forest header. */
+header .brand {
+  flex: 0 1 190px;
+  min-width: 0;
+  max-width: 190px;
+  padding: 3px 8px;
+  border-radius: 9px;
+  background: #fff;
+}
+.brand-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+footer .footer-brand {
+  display: inline-flex;
+  width: 160px;
+  max-width: 100%;
+  align-items: center;
+}
+@media (max-width: 600px) {
+  header .brand {
+    flex-basis: clamp(122px, 42vw, 170px);
+    max-width: 48%;
+    padding: 3px 5px;
+  }
+}
