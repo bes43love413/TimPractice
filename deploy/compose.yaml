@@ -1,0 +1,50 @@
+name: timpractice-demo
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    env_file: .env
+    environment:
+      DEMO_DATA_DIR: /var/timpractice/demo
+      DEMO_STATIC_ROOT: /var/timpractice/static
+      DEMO_LISTEN_HOST: "0.0.0.0"
+      DEMO_LISTEN_PORT: "8000"
+    volumes:
+      - demo_data:/var/timpractice/demo
+      - demo_static:/var/timpractice/static
+    networks: [private_backend]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import Request,urlopen; assert urlopen(Request('http://127.0.0.1:8000/api/auth/session/',headers={'Host':'localhost:8443'}),timeout=4).status==200"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  proxy:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.proxy
+    environment:
+      DEMO_BIND: "0.0.0.0"
+      DEMO_UPSTREAM: "backend:8000"
+      DEMO_STATIC_ROOT: /srv/static
+      DEMO_FRONTEND_DIR: /srv/frontend
+      DEMO_CADDY_STORAGE: /data/timpractice
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - demo_static:/srv/static:ro
+      - caddy_data:/data/timpractice
+    networks: [private_backend, frontend]
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+networks:
+  private_backend:
+    internal: true
+  frontend:
+volumes:
+  demo_data:
+  demo_static:
+  caddy_data:
