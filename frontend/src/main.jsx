@@ -21,6 +21,8 @@ import "./style.css";
 import "./catalog.css";
 
 import "./home.css";
+import "./brand.css";
+import timPracticeLogo from "./assets/timpractice-logo.png";
 
 function getRoute() {return resolveRoute(window.location.hash);}
 const areas = {
@@ -107,7 +109,7 @@ function App() {
   else if (route==="reviews") content=student ? <StudentReviews session={session}/> : <p role="status">Войдите как студент, чтобы увидеть свои отзывы.</p>;
   else if (route==="curator/reviews") content=curator ? <CuratorReviews session={session}/> : <p role="status">Войдите как куратор для проверки отзывов.</p>;
   return <><a className="cat-skip" href="#main-content" onClick={event=>{event.preventDefault();document.getElementById("main-content")?.focus();}}>Перейти к содержанию</a>
-    <header><div className="bar"><a className="brand" href="#home" aria-label="TimPractice, главная"><b>Т</b> TimPractice</a>
+    <header><div className="bar"><a className="brand" href="#home" aria-label="TimPractice, главная"><img className="brand-logo" src={timPracticeLogo} alt="TimPractice"/></a>
       <AuthPanel session={session} setSession={setSession} open={authOpen} onOpen={()=>{if(!authOpen)returnToApplication.current=false;setAuthOpen("login");}} onRegister={()=>{if(!authOpen)returnToApplication.current=false;setAuthOpen("register");}} onClose={()=>setAuthOpen(false)} afterLogin={afterLogin}/></div></header>
     <SiteNavigation route={route} role={session?.user?.role} favoritesCount={favorites.ids.length} notificationsCount={notifications.count}/>
     <main id="main-content" tabIndex="-1">
@@ -122,7 +124,7 @@ function App() {
         <p>{favorites.error}</p><button type="button" onClick={favorites.retry}>Обновить избранное</button></div>}
       {!isSaved && favorites.mode==="guest" && !favorites.persistent && favorites.ids.length>0 && <p className="cat-storage-note" role="status">Избранное доступно до закрытия страницы: браузер не разрешил постоянное сохранение.</p>}
     </main><footer className="site-footer"><div className="footer-inner">
-      <div><a className="footer-brand" href="#home">TimPractice <span>·</span></a><p>Сервис выбора и сопровождения учебной практики.</p></div>
+      <div><a className="footer-brand" href="#home"><img className="brand-logo" src={timPracticeLogo} alt="TimPractice"/></a><p>Сервис выбора и сопровождения учебной практики.</p></div>
       <nav aria-label="Ссылки в подвале"><a href="#catalog">Каталог</a><a href="#match">Подбор</a><a href="#favorites">Ваш список</a></nav>
       <div className="footer-note">Учебный прототип. Демонстрационные организации, места и условия вымышлены. Заявки остаются внутри TimPractice. Справочные карточки не подтверждают набор.</div>
     </div></footer>
