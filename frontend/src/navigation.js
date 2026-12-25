@@ -1,6 +1,6 @@
 export const comparisonRoute = /^(compare(?:\/(\d+(?:,\d+){0,2}))?)(?:\/place\/(\d+))?$/;
 export const detailRoute = /^(?:(match|favorites)\/)?place\/(\d+)$/;
-export const workspace = new Set(["applications", "curator/applications", "reviews", "curator/reviews"]);
+export const workspace = new Set(["applications", "curator/applications", "reviews", "curator/reviews", "notifications"]);
 
 export function resolveRoute(hash) {
   const route=hash.startsWith("#") ? hash.slice(1) : hash;
@@ -8,7 +8,7 @@ export function resolveRoute(hash) {
   return workspace.has(route) || ["catalog","match","favorites"].includes(route) || comparisonRoute.test(route) || detailRoute.test(route) ? route : "catalog";
 }
 
-export function navigationFor(route, role, count=0) {
+export function navigationFor(route, role, count=0, notificationsCount=null) {
   const [,compareOrigin]=route.match(comparisonRoute) ?? [];
   const [,detailOrigin,ordinaryPlace]=route.match(detailRoute) ?? [];
   const sections = [
@@ -28,5 +28,7 @@ export function navigationFor(route, role, count=0) {
     {label:"Очередь заявок",href:"#curator/applications",active:route==="curator/applications"},
     {label:"Модерация отзывов",href:"#curator/reviews",active:route==="curator/reviews"},
   ]});
+  if (role==="student" || role==="curator") sections[sections.length-1].items.push(
+    {label:"Уведомления",href:"#notifications",active:route==="notifications",count:notificationsCount});
   return sections;
 }

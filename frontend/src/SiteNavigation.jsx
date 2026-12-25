@@ -1,8 +1,8 @@
 import React, {useEffect, useRef, useState} from "react";
 import {navigationFor} from "./navigation.js";
 
-export default function SiteNavigation({route, role, favoritesCount}) {
-  const sections=navigationFor(route,role,favoritesCount);
+export default function SiteNavigation({route, role, favoritesCount, notificationsCount}) {
+  const sections=navigationFor(route,role,favoritesCount,notificationsCount);
   const current=sections.flatMap(section=>section.items).find(item=>item.active);
   const [disclosure,setDisclosure]=useState(false);
   const toggle=useRef(null),nav=useRef(null);

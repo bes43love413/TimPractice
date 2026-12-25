@@ -14,6 +14,8 @@ import useCatalogFilters from "./useCatalogFilters.js";
 import useFavorites from "./useFavorites.js";
 import HomePage from "./HomePage.jsx";
 import SiteNavigation from "./SiteNavigation.jsx";
+import NotificationsPage from "./NotificationsPage.jsx";
+import useNotificationCount from "./useNotificationCount.js";
 import {comparisonRoute, detailRoute, workspace, resolveRoute} from "./navigation.js";
 import "./style.css";
 import "./catalog.css";
@@ -22,6 +24,7 @@ import "./home.css";
 
 function getRoute() {return resolveRoute(window.location.hash);}
 const areas = {
+  notifications:["ЛИЧНЫЙ КАБИНЕТ","Уведомления","События по заявкам. Управляйте прочитанными и непрочитанными сообщениями."],
   applications:["02 / ЛИЧНЫЙ КАБИНЕТ","Мои заявки","Проверяйте решения куратора и дополняйте заявки, которые он вернул на доработку."],
   "curator/applications":["03 / КАБИНЕТ КУРАТОРА","Очередь заявок","Рассмотрите мотивацию студента, согласуйте место или объясните, что нужно исправить."],
   reviews:["04 / ЛИЧНЫЙ КАБИНЕТ","Отзывы о практике","Расскажите о выполненных задачах и условиях после подтверждения практики."],
@@ -57,6 +60,7 @@ function App() {
   const [authOpen,setAuthOpen]=useState(false);
   const returnToApplication=useRef(false);
   const favorites=useFavorites(session);
+  const notifications=useNotificationCount(session,route);
   const [,compareOrigin,initialId,comparePlace]=route.match(comparisonRoute) ?? [];
   const [,detailOrigin,ordinaryPlace]=route.match(detailRoute) ?? [];
   const place=comparePlace ?? ordinaryPlace;
@@ -97,6 +101,7 @@ function App() {
     feedback={<OrganizationFeedback key={data.id} organizationId={data.organization.id} placementId={data.id}/>}/>;
   else if (isSaved && Array.isArray(data)) content=<FavoritesPage key={favorites.scope} data={data} favorites={favorites}/>;
   else if (route==="catalog" && data) content=<CatalogResults data={data} filters={filters} setFilters={setFilters} favorites={favorites}/>;
+  else if (route==="notifications") content=<NotificationsPage session={session} onChanged={notifications.refresh}/>;
   else if (route==="applications") content=<StudentApplications key={JSON.stringify([session?.user?.username,route])} session={session}/>;
   else if (route==="curator/applications") content=<CuratorApplications key={session?.user?.username} session={session}/>;
   else if (route==="reviews") content=student ? <StudentReviews session={session}/> : <p role="status">Войдите как студент, чтобы увидеть свои отзывы.</p>;
@@ -104,7 +109,7 @@ function App() {
   return <><a className="cat-skip" href="#main-content" onClick={event=>{event.preventDefault();document.getElementById("main-content")?.focus();}}>Перейти к содержанию</a>
     <header><div className="bar"><a className="brand" href="#home" aria-label="TimPractice, главная"><b>Т</b> TimPractice</a>
       <AuthPanel session={session} setSession={setSession} open={authOpen} onOpen={()=>{if(!authOpen)returnToApplication.current=false;setAuthOpen("login");}} onRegister={()=>{if(!authOpen)returnToApplication.current=false;setAuthOpen("register");}} onClose={()=>setAuthOpen(false)} afterLogin={afterLogin}/></div></header>
-    <SiteNavigation route={route} role={session?.user?.role} favoritesCount={favorites.ids.length}/>
+    <SiteNavigation route={route} role={session?.user?.role} favoritesCount={favorites.ids.length} notificationsCount={notifications.count}/>
     <main id="main-content" tabIndex="-1">
       {route==="catalog" && <><CatalogHero/><CatalogFilters filters={filters} setFilters={setFilters}/></>}
       {place && <a className="back" href={back[0]}>{back[1]}</a>}

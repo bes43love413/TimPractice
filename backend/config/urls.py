@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import path
 from catalog import registration_views, review_views, session_views, profile_views
 from catalog.application_views import StudentApplications
+from catalog.notification_views import Notifications, UnreadNotificationCount, NotificationReadState
 from catalog.workflow_views import CuratorApplications, CuratorDecision, ResubmitApplication
 from catalog.matching import PlacementMatches
 from catalog.views import PlacementDetail, PlacementList
@@ -17,6 +18,9 @@ urlpatterns = [
     path("api/student/favorites/", profile_views.StudentFavoritesView.as_view(), name="student-favorites"),
     path("api/student/favorites/<int:pk>/", profile_views.StudentFavoriteView.as_view(), name="student-favorite"),
     path("api/student/match/", profile_views.StudentMatchesView.as_view(), name="student-match"),
+    path("api/notifications/", Notifications.as_view(), name="notifications"),
+    path("api/notifications/unread-count/", UnreadNotificationCount.as_view(), name="notification-unread-count"),
+    path("api/notifications/<int:pk>/", NotificationReadState.as_view(), name="notification-read-state"),
     path("api/applications/", StudentApplications.as_view(), name="student-applications"),
     path("api/applications/<int:pk>/resubmit/", ResubmitApplication.as_view(), name="application-resubmit"),
     path("api/curator/applications/", CuratorApplications.as_view(), name="curator-applications"),
