@@ -1,0 +1,30 @@
+{
+    admin off
+    skip_install_trust
+    auto_https disable_redirects
+    storage file_system "{$DEMO_CADDY_STORAGE}"
+}
+
+https://localhost:8443 {
+    bind {$DEMO_BIND:127.0.0.1}
+    tls internal
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy same-origin
+    }
+    encode gzip
+
+    @backend path /api /api/* /admin /admin/*
+    handle @backend {
+        reverse_proxy {$DEMO_UPSTREAM:127.0.0.1:18080}
+    }
+    handle_path /static/* {
+        root * "{$DEMO_STATIC_ROOT}"
+        file_server
+    }
+    handle {
+        root * "{$DEMO_FRONTEND_DIR}"
+        file_server
+    }
+}
