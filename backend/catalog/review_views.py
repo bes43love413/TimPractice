@@ -2,12 +2,15 @@
 from django.db import transaction
 from django.db.models import Avg, Count, Q
 from django.shortcuts import get_object_or_404
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .application_views import StrictObjectSerializer, StrictText
+from .metrics import display_average, share_percent
 from .models import Application, Organization, Placement, Review
 from .roles import IsCurator, IsStudent
 from .workflow_views import PrivateWorkflowView, ReturnInput
@@ -112,10 +115,12 @@ class ModerateReview(PrivateWorkflowView):
     def post(self, request, pk, action):
         rows = reviews().filter(pk=pk)
         get_object_or_404(rows.values("pk"))
-        body = (ReturnInput if action == "return" else StrictObjectSerializer)(data=request.data)
+        returning = action in {"return", "recall"}
+        body = (ReturnInput if returning else StrictObjectSerializer)(data=request.data)
         body.is_valid(raise_exception=True)
-        target = Review.Status.RETURNED if action == "return" else Review.Status.PUBLISHED
-        return update_in_state(rows, Review.Status.PENDING, status=target,
+        expected = Review.Status.PUBLISHED if action == "recall" else Review.Status.PENDING
+        target = Review.Status.RETURNED if returning else Review.Status.PUBLISHED
+        return update_in_state(rows, expected, status=target,
                                return_reason=body.validated_data.get("reason", ""))
 
 
@@ -134,6 +139,7 @@ class CorrectReview(PrivateWorkflowView):
                                return_reason="", **body.validated_data)
 
 
+@method_decorator(never_cache, name="dispatch")
 class PublicScopeView(APIView):
     permission_classes = [AllowAny]
 
@@ -169,8 +175,7 @@ class ReviewStatistics(PublicScopeView):
             yes = totals.pop(f"{key}_yes")
             answered = totals.pop(f"{key}_answered")
             totals[key] = {"yes": yes, "answered": answered,
-                           "percent": round(100 * yes / answered, 1) if answered else None}
+                           "percent": share_percent(yes, answered)}
         for key in ("average_rating", "average_pay_rub"):
-            if totals[key] is not None:
-                totals[key] = round(totals[key], 2)
+            totals[key] = display_average(totals[key])
         return Response(totals)

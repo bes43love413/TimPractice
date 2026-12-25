@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import path
 from catalog import registration_views, review_views, session_views, profile_views
+from catalog.analytics_views import CuratorAnalyticsExportView, CuratorAnalyticsView
 from catalog.application_views import StudentApplications
 from catalog.notification_views import Notifications, UnreadNotificationCount, NotificationReadState
 from catalog.workflow_views import CuratorApplications, CuratorDecision, ResubmitApplication
@@ -32,6 +33,9 @@ urlpatterns = [
     path("api/curator/reviews/", review_views.CuratorReviews.as_view(), name="curator-reviews"),
     path("api/curator/reviews/<int:pk>/publish/", review_views.ModerateReview.as_view(), {"action": "publish"}, name="review-publish"),
     path("api/curator/reviews/<int:pk>/return/", review_views.ModerateReview.as_view(), {"action": "return"}, name="review-return"),
+    path("api/curator/reviews/<int:pk>/recall/", review_views.ModerateReview.as_view(), {"action": "recall"}, name="review-recall"),
+    path("api/curator/analytics/", CuratorAnalyticsView.as_view(), name="curator-analytics"),
+    path("api/curator/analytics/export/", CuratorAnalyticsExportView.as_view(), name="curator-analytics-export"),
     path("api/organizations/<int:pk>/reviews/", review_views.PublishedReviews.as_view(), {"scope": "organization"}, name="organization-reviews"),
     path("api/organizations/<int:pk>/stats/", review_views.ReviewStatistics.as_view(), {"scope": "organization"}, name="organization-stats"),
     path("api/placements/<int:pk>/reviews/", review_views.PublishedReviews.as_view(), {"scope": "placement"}, name="placement-reviews"),

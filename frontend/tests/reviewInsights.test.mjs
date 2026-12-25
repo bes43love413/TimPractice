@@ -51,3 +51,10 @@ test('missing statistics are never mistaken for a genuinely empty set', async ()
   assert.equal(questionInsight(undefined).note,'Ответы недоступны');
   assert.equal(questionInsight({yes:0,answered:0,percent:null}).note,'Пока нет ответов');
 });
+
+test("question shares use rounded counts, reject incompatible percentages or too many respondents", ()=>{
+  assert.equal(questionInsight({yes:1,answered:16,percent:6.3},16).value,"6,3 %");
+  assert.equal(questionInsight({yes:1,answered:16,percent:6.2},16).percent,null);
+  assert.equal(questionInsight({yes:1,answered:2,percent:50},1).percent,null);
+  assert.equal(questionInsight({yes:0,answered:2,percent:0},2).value,"0 %");
+});

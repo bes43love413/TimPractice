@@ -142,34 +142,60 @@ function ModerateCard({row, onSaved}) {
     previousReturning.current = returning;
   }, [returning]);
   const act = useAction();
+  const correction = row.status === "published" ? "recall" : "return";
   function moderate(action) {
-    if (action === "return" && !reason.trim()) return;
-    act.run(signal => post("/api/curator/reviews/" + row.id + "/" + action + "/",
-      action === "return" ? {reason: reason.trim()} : {}, signal), () => onSaved(action));
+    const isCorrection = action !== "publish";
+    const note = isCorrection ? reason.trim() : "";
+    if (isCorrection && !note) return;
+    act.run(async signal => {
+      const updated = await post("/api/curator/reviews/" + row.id + "/" + action + "/",
+        isCorrection ? {reason:note} : {}, signal);
+      if (updated?.id!==row.id || updated.application!==row.application ||
+          updated.status!==(isCorrection?"returned":"published") || updated.return_reason!==note)
+        throw Error("Сервер не подтвердил решение. Обновите очередь.");
+      return updated;
+    }, () => onSaved(action));
   }
-  return <article className="rv-card"><div className="rv-heading"><h3>{row.placement_title}</h3><span className="status-badge">Отзыв №{row.id}</span></div>
+  return <article className="rv-card"><div className="rv-heading"><h3>{row.placement_title}</h3><span className={"status-badge "+row.status}>{statuses[row.status]} · Отзыв №{row.id}</span></div>
     <Summary row={row}/>
-    <p className="rv-status-help">Проверьте описание: после публикации в каталоге будут доступны только текст и оценка. Контакты и личные данные в тексте нужно убрать до публикации.</p>
-    {returning ? <form className="rv-form" onSubmit={e => {e.preventDefault(); moderate("return");}}>
+    {row.status === "returned" ? <aside className="return-note"><strong>Комментарий куратора</strong><p className="user-text">{row.return_reason}</p><p>Ожидается новая анкета от студента.</p></aside> :
+    <><p className="rv-status-help">{row.status === "published"
+      ? "Если обнаружены неточности или личные данные, снимите отзыв с публикации и объясните, что исправить. До повторной проверки отзыв не будет входить в сводку."
+      : "Проверьте описание: после публикации в каталоге будут доступны только текст и оценка. Контакты и личные данные в тексте нужно убрать до публикации."}</p>
+    {returning ? <form className="rv-form" aria-label={correction==="recall"?"Снятие отзыва с публикации":"Возврат отзыва"} onSubmit={e => {e.preventDefault(); moderate(correction);}}>
       <label>Причина возврата<textarea rows={3} maxLength={1000} required autoFocus aria-describedby={reasonHelp} disabled={act.busy} value={reason} onChange={e => setReason(e.target.value)}/></label>
       <div id={reasonHelp} className="rv-task-hint"><span>Что именно студенту следует изменить?</span><span>{reason.length} / 1000</span></div>
-      <div className="rv-actions"><button className="submit" disabled={!reason.trim() || act.busy}>Подтвердить возврат</button>
+      <div className="rv-actions"><button className="submit" disabled={!reason.trim() || act.busy}>{correction==="recall"?"Подтвердить снятие":"Подтвердить возврат"}</button>
         <button type="button" disabled={act.busy} onClick={() => setReturning(false)}>Отмена</button></div>
-    </form> : <div className="rv-actions"><button type="button" disabled={act.busy} className="submit" onClick={() => moderate("publish")}>Опубликовать отзыв</button>
-      <button ref={returnButton} type="button" disabled={act.busy} onClick={() => setReturning(true)}>Вернуть на доработку</button></div>}
+    </form> : <div className="rv-actions">{row.status==="pending" && <button type="button" disabled={act.busy} className="submit" onClick={() => moderate("publish")}>Опубликовать отзыв</button>}
+      <button ref={returnButton} type="button" disabled={act.busy} onClick={() => setReturning(true)}>{correction==="recall"?"Снять с публикации и вернуть":"Вернуть на доработку"}</button></div>}</>}
     {act.error && <p role="alert" className="form-error">{act.error}</p>}
   </article>;
 }
-const pendingReviews = signal => list("/api/curator/reviews/?status=pending", signal);
+
+function ModerationRows({stage,onSaved,version}) {
+  const load=useCallback(signal=>list("/api/curator/reviews/?status="+stage,signal),[stage,version]);
+  const resource=useLoad(load);
+  if (!resource.data) return <LoadState resource={resource}/>;
+  if (!resource.data.length) return <p>{stage==="pending"?"В очереди пока нет отзывов.":stage==="published"?"Пока нет опубликованных отзывов.":"Нет отзывов, возвращённых на доработку."}</p>;
+  return resource.data.map(row=><ModerateCard key={row.id} row={row} onSaved={onSaved}/>);
+}
+
 function CuratorBoard() {
-  const resource = useLoad(pendingReviews);
-  const [notice, setNotice] = useState("");
+  const [stage,setStage]=useState("pending"), [notice,setNotice]=useState(""), [version,setVersion]=useState(0);
+  function refresh(){setNotice("");setVersion(v=>v+1);}
+  function saved(action){
+    setNotice(action==="publish"?"Отзыв опубликован и включён в статистику.":action==="recall"
+      ?"Отзыв снят с публикации и возвращён студенту.":"Отзыв возвращён студенту с комментарием.");
+    setVersion(v=>v+1);
+  }
   return <section className="app-panel rv" aria-label="Отзывы на проверке"><p className="eyebrow">МОДЕРАЦИЯ</p>
-    <div className="rv-heading"><h2>Отзывы на проверке</h2><button type="button" onClick={() => {setNotice(""); resource.refresh();}}>Обновить очередь</button></div>
+    <div className="rv-heading"><h2>Отзывы на проверке</h2><button type="button" onClick={refresh}>Обновить очередь</button></div>
+    <label>Статус отзыва<select value={stage} onChange={e=>{setStage(e.target.value);setNotice("");}}>
+      <option value="pending">На проверке</option><option value="published">Опубликованные</option><option value="returned">На доработке</option>
+    </select></label>
     {notice && <p className="success" role="status">{notice}</p>}
-    {!resource.data ? <LoadState resource={resource}/> : resource.data.length ? resource.data.map(row => <ModerateCard key={row.id} row={row} onSaved={action => {
-      setNotice(action === "publish" ? "Отзыв опубликован и включён в статистику." : "Отзыв возвращён студенту с комментарием."); resource.refresh();
-    }}/>) : <p>В очереди пока нет отзывов.</p>}
+    <ModerationRows key={stage+":"+version} stage={stage} version={version} onSaved={saved}/>
   </section>;
 }
 export function CuratorReviews({session}) {
@@ -197,7 +223,7 @@ function QuestionsOverview({stats}) {
     <h3>Что отметили студенты</h3>
     <p className="rv-note">Процент показывает долю ответов «да» на каждый вопрос. Если студент его пропустил, его не учитываем именно здесь.</p>
     <dl>{questions.map(([key, title]) => {
-      const item = questionInsight(stats[key]);
+      const item = questionInsight(stats[key], stats.review_count);
       return <div key={key} className="rv-answer"><dt>{title}</dt><dd>
         <strong>{item.value}</strong><small>{item.note}</small>
         {item.percent !== null && <span className="rv-track" aria-hidden="true"><i style={{width: item.percent + "%"}}/></span>}
